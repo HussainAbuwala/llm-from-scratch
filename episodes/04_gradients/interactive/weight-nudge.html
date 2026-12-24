@@ -1,0 +1,58 @@
+<!doctype html><html lang="en"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Episode 04 · Interactive gradients</title>
+<style>
+:root{--border:#ccd4db;--font-size-base:1rem;--viz-series-1:#17567e;--viz-series-2:#ab4710;--viz-series-3:#087062}
+body{font:17px/1.5 system-ui;color:#192d3e;max-width:760px;margin:4vh auto;padding:1rem}
+.viz-row,.viz-controls{display:flex;flex-wrap:wrap;gap:1em;align-items:center}
+button{font:inherit;padding:.25em .6em;cursor:pointer}button[aria-pressed=true]{color:white;background:#17567e}
+svg{touch-action:none}svg text{font-size:13px}
+</style><body>
+<div id="wnudge" class="tabular-nums">
+<h3>Which way lowers the loss?</h3>
+<svg width="100%" height="238" role="img" aria-label="Drag the circular starting point or square trial point along the loss curve. The dashed line shows the starting slope."></svg>
+<div class="viz-row"><span>● Start</span><span>□ Trial</span><span>┄ Starting slope</span></div>
+<div class="viz-controls">
+<label class="form-label">Starting weight <output></output><input class="form-range" type="range" min="1" max="9" step="0.01" value="2"></label>
+<label class="form-label">Trial weight <output></output><input class="form-range" type="range" min="1" max="9" step="0.01" value="3"></label>
+</div>
+<div class="viz-row">Change by <button class="btn">−0.1</button><button class="btn">+0.01</button><button class="btn">+0.1</button><button class="btn">+1</button></div>
+<div aria-live="polite">
+<table class="table table-sm"><tbody>
+<tr><td>Average slope between points</td><td class="text-end"></td></tr>
+<tr><td>Derivative at start</td><td class="text-end"></td></tr>
+<tr><td>Estimated loss change</td><td class="text-end"></td></tr>
+<tr><td>Actual loss change</td><td class="text-end"></td></tr>
+</tbody></table></div>
+</div>
+<script>
+(()=>{
+const root=document.getElementById('wnudge'),all=q=>root.querySelectorAll(q),svg=all('svg')[0],inputs=all('input'),buttons=all('button'),steps=[-.1,.01,.1,1],f=x=>String(+x.toFixed(4)).replace('-','−'),L=x=>(x-5)**2;
+let drag=-1;
+function update(){
+const [a,b]=Array.from(inputs,i=>+i.value),d=b-a,m=2*(a-5),W=svg.clientWidth,X=t=>34+(W-52)*(t-1)/8,Y=t=>196-10*t;
+all('output').forEach((el,i)=>{let x=i?b:a;el.textContent=f(x)+' · loss '+f(L(x))});
+all('td:last-child').forEach((el,i)=>el.textContent=[d?f(m+d):'Same point',f(m),f(m*d),f(L(b)-L(a))][i]);
+buttons.forEach((el,i)=>el.disabled=a+steps[i]>9||a+steps[i]<1);
+let s='<defs><clipPath id="wnclip"><rect x="34" y="26" width="'+(W-52)+'" height="170"/></clipPath></defs>';
+const text=(x,y,t)=>'<text x="'+x+'" y="'+y+'" fill="currentColor" text-anchor="middle">'+t+'</text>';
+s+=text(24,17,'Loss')+text(W/2,236,'Weight');
+for(let j=0;j<=16;j+=4)s+=text(14,Y(j)+4,j)+'<line x1="34" x2="'+X(9)+'" y1="'+Y(j)+'" y2="'+Y(j)+'" stroke="var(--border)"/>';
+for(let j=1;j<=9;j++)s+=text(X(j),215,j);
+s+='<g pointer-events="none" clip-path="url(#wnclip)"><path d="M34 36 Q'+X(5)+' 356 '+X(9)+' 36" fill="none" stroke="currentColor" stroke-width="2"/>';
+for(let k of [m+d,m])s+='<line x1="34" y1="'+Y(L(a)+k*(1-a))+'" x2="'+X(9)+'" y2="'+Y(L(a)+k*(9-a))+'" stroke="var(--viz-series-'+(k===m?'2':'1')+')" stroke-width="2.5" stroke-dasharray="'+(k===m?'6 4':'none')+'"/>';
+svg.innerHTML=s+'</g><circle data-tooltip="Start '+f(a)+', loss '+f(L(a))+'" cx="'+X(a)+'" cy="'+Y(L(a))+'" r="5" fill="currentColor"/><rect data-tooltip="Trial '+f(b)+', loss '+f(L(b))+'" x="'+(X(b)-7)+'" y="'+(Y(L(b))-7)+'" width="14" height="14" stroke="var(--viz-series-1)" stroke-width="3" fill="transparent"/>';
+}
+function save(){window.openai?.setWidgetState?.({modelContent:{weights:Array.from(inputs,i=>+i.value)},privateContent:null}).catch(()=>{})}
+function restore(state){let w=state?.modelContent?.weights;if(Array.isArray(w)&&w.length===2&&w.every(x=>Number.isFinite(x)&&x>=1&&x<=9))inputs.forEach((i,n)=>i.value=w[n]);update()}
+inputs.forEach(i=>{i.oninput=update;i.onchange=save});
+buttons.forEach((el,i)=>el.onclick=()=>{inputs[1].value=(+inputs[0].value+steps[i]).toFixed(2);update();save()});
+svg.style.touchAction='pan-y';
+const weight=e=>1+8*(e.clientX-svg.getBoundingClientRect().left-34)/(svg.clientWidth-52);
+svg.onpointerdown=e=>{let x=weight(e);drag=Math.abs(inputs[0].value-x)<Math.abs(inputs[1].value-x)?0:1;svg.setPointerCapture(e.pointerId)};
+svg.onpointermove=e=>{if(drag>=0){inputs[drag].value=weight(e).toFixed(2);update()}};
+svg.onpointerup=svg.onpointercancel=()=>{drag=-1;save()};
+restore(window.openai?.widgetState);window.addEventListener('openai:set_globals',e=>restore(e.detail.globals.widgetState));new ResizeObserver(update).observe(svg);
+})();
+</script>
+</body></html>

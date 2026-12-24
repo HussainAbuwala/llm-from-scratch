@@ -1,0 +1,60 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Gradients by hand</title>
+<style>
+*{box-sizing:border-box}body{background:#f6f4ee;color:#152e35;font:17px/1.55 system-ui;margin:5vh auto;padding:0 18px;max-width:740px}header,small{color:#14675c;font:bold 13px/1.5 system-ui;letter-spacing:1.4px}h1,h2{font: bold clamp(30px,6vw,46px)/1.09 Georgia;margin:16px 0}h2{font-size:29px}section,details{background:white;border:1px solid #d8dfd9;border-radius:18px;padding:clamp(15px,4vw,28px);margin:18px 0}button,select{font:inherit;background:#116457;color:white;padding:9px 14px;border:none;border-radius:9px;margin:4px 2px;cursor:pointer}button:hover{background:#18454a}summary{cursor:pointer;font-weight:bold}svg,input{width:100%;accent-color:#116457}output{display:block;background:#edf6f2;padding:12px;border-radius:9px;margin:12px 0;font-variant-numeric:tabular-nums}code,pre{color:#933c25;font-size:.95em}pre{white-space:pre-wrap}label{display:block;margin-top:12px}p:last-child{margin-bottom:0}
+</style>
+<a href="theory-04A.html">← Theory lesson</a><br><br><header>LLM FROM SCRATCH　 /　 04　 •　 PRACTICE</header>
+<h1>Which way should we move?</h1>
+<p>Remember <b>anna</b> and <b>ava</b>? After <code>a</code>, the next tokens were <code>n, END, v, END</code>. That’s 50% END. Your all-zero model predicts just 25%.</p>
+<section><small>01　 /　 MAKE A GUESS</small>
+<h2>Should we raise or lower the END score?</h2>
+<p>Change only the score for <code>a → END</code>. Call it <i>w</i>. We want the average loss across all nine predictions to go down.</p>
+<button onclick="guess(-1)">Lower by 0.1</button><button onclick="guess(1)">Raise by 0.1</button>
+<output id="feedback" aria-live="polite">Starting loss　1.386294</output>
+<svg viewBox="0 0 560 205" role="img" aria-label="Training loss versus END score with a movable point and local slope"><path stroke="#c9d6d0" d="M30 10V170H530" fill="none"/><path id="curve" stroke="#116457" stroke-width="3" fill="none"/><path id="line" stroke="#d55c32" stroke-width="3"/><circle id="dot" r="6" fill="#d55c32"/><g fill="#456" font-size="14"><text x="38" y="18">Loss ↑</text><text x="23" y="190">−1</text><text x="110" y="190">0</text><text x="240" y="190">Score w →</text><text x="522" y="190">5</text></g></svg>
+<label>Score <b id="score"></b><input type="range" id="slider" min="-1" max="5" step="any" value="0" oninput="show(+this.value)"></label>
+<button onclick="show(0)">Reset</button><button onclick="show(Math.log(2))">03B · ln 2</button><button onclick="show(Math.log(100))">03B · ln 100</button>
+<output id="stats"></output>
+<p>Follow the orange line from left to right. If it points down, a small increase helps. Try <b>ln 100</b>. Can you see why the same advice would hurt there?</p>
+</section>
+<details><summary>02　 /　 Measure the slope yourself</summary>
+<p>Reset to zero. Compare the loss at your score with the loss a tiny step to the right. Divide the change by the step size to get the change per unit.</p>
+<label>Step size <select id="step" onchange="show(+document.getElementById('slider').value)"><option>0.1</option><option>0.01</option><option>0.001</option><option>0.0001</option></select></label>
+<output id="calc"></output>
+<p>Make the step smaller. The number it approaches is the <b>derivative</b>, the exact slope at that point. At zero it’s −1/9. The minus sign tells you which way helps. It doesn't tell you how far to go.</p>
+<details><summary>Why −1/9?</summary><p>Only four of nine predictions use this row. For softmax with average negative log-likelihood, the slope here is the fraction of affected predictions times the gap between predicted and observed END frequency.</p>
+<pre>(4/9) × (0.25 − 0.50) = −1/9</pre>
+<p>To see it directly, write the loss as <code>[5 ln 4 + 4 ln(3 + exp(w)) − 2w] / 9</code>. The five unchanged terms have slope zero. The log term contributes <code>4 exp(w)/(3 + exp(w))</code> before dividing by nine. The last term contributes −2.</p></details></details>
+<details><summary>03　 /　 Try two weights and the chain rule</summary>
+<p>Switch to a tiny practice model. It predicts a number, with a target of 5. Start with <code>x = 2</code>, weight <code>w = 1</code> and bias <code>b = 1</code>.</p>
+<pre>prediction = 2*w + b      # 3
+error = prediction - 5    # −2
+loss = error**2           # 4</pre>
+<p>How does a change travel through the code? Adding 0.01 to <b>w</b> adds 0.02 to the error. Adding 0.01 to <b>b</b> adds only 0.01. So the weight has twice the effect here.</p>
+<p>Squaring an error e has slope 2e. Here’s why. Expand the square after adding a tiny h, then divide the difference by h.</p>
+<pre>((e+h)² − e²)/h = 2e + h</pre>
+<p>As h shrinks to zero, that leaves 2e, which is −4 at e = −2. Multiply the slopes along each path. That’s the <b>chain rule</b>.</p>
+<pre>w → error → loss     2 × −4 = −8
+b → error → loss     1 × −4 = −4</pre>
+<p>The pair (−8, −4) is the <b>gradient</b>. Subtract a fraction of each slope from its parameter, using the same starting point for both. That’s one step of gradient descent.</p>
+<label>Learning rate <select id="rate" onchange="resetToy()"><option>0.05</option><option>0.1</option><option>0.25</option></select></label>
+<output id="toy" aria-live="polite"></output>
+<button onclick="advance()">Take one step</button><button onclick="resetToy()">Reset toy</button>
+<p>Try 0.05 first. Then try 0.25. The direction was right both times. What did the bigger step do to the loss?</p>
+</details>
+<script>
+const $=id=>document.getElementById(id),loss=w=>(5*Math.log(4)+4*Math.log(3+Math.exp(w))-2*w)/9,X=w=>30+(w+1)*500/6,Y=l=>165-(l-1.31)*245,f=n=>n.toFixed(6);
+$('curve').setAttribute('d',Array.from({length:301},(_,i)=>{let w=i/50-1;return (i?'L':'M')+X(w)+' '+Y(loss(w))}).join(' '));
+function guess(s){show(s/10);$('feedback').textContent='1.386294 → '+f(loss(s/10))+(s>0?' · Lower loss! END was underpredicted.':' · Loss rose. END was already underpredicted. Try raising it.')}
+function show(w){$('slider').value=w;$('score').textContent=w.toFixed(4);let p=1/(1+3*Math.exp(-w)),m=(4*p-2)/9,l=loss(w),h=+$('step').value;
+$('dot').setAttribute('cx',X(w));$('dot').setAttribute('cy',Y(l));let a=Math.max(-1,w-.55),b=Math.min(5,w+.55);
+$('line').setAttribute('d','M'+X(a)+' '+Y(l+m*(a-w))+' L'+X(b)+' '+Y(l+m*(b-w)));
+$('stats').textContent='END '+(100*p).toFixed(2)+'%　 •　 Loss '+f(l)+'';
+$('feedback').textContent='Compared with the starting loss of 1.386294';
+$('calc').textContent='('+loss(w+h).toFixed(10)+' − '+l.toFixed(10)+') / '+h+' ≈ '+f((loss(w+h)-l)/h)}
+let u,v;
+function resetToy(){u=v=1;renderToy()}
+function advance(){let e=2*u+v-5,r=+$('rate').value;u-=r*4*e;v-=r*2*e;renderToy()}
+function renderToy(){let e=2*u+v-5;$('toy').textContent='w = '+f(u)+'　 b = '+f(v)+'　 Prediction '+f(e+5)+'　 Loss '+f(e*e)+'　 Gradient ('+f(4*e)+', '+f(2*e)+')'}
+show(0);resetToy()
+</script></html>

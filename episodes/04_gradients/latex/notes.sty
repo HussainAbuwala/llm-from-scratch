@@ -1,0 +1,18 @@
+\ProvidesPackage{notes}
+\RequirePackage[paperwidth=210mm,paperheight=297mm,hmargin=21mm,vmargin=20mm]{geometry}
+\RequirePackage{amsmath,graphicx,xcolor}
+\RequirePackage[hidelinks]{hyperref}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\linespread{1.09}
+\raggedbottom
+\raggedright
+\newcommand{\lesson}[3]{\clearpage\hypertarget{p#1}{}\pdfbookmark[1]{#3}{lesson#1}
+{\small\sffamily\bfseries\MakeUppercase{#2}\hfill\hyperlink{p2}{CONTENTS}}\par
+\hrule\vspace{12pt}
+{\LARGE\bfseries #3\par}\smallskip}
+\newcommand{\topic}[1]{\par\medskip{\large\bfseries #1}\par}
+\newcommand{\checknote}[2]{\par\vfill\hrule\smallskip{\small\sffamily\bfseries #1}\par #2\par}
+\newcommand{\diagram}[1]{\par\smallskip\centerline{\includegraphics[width=.96\linewidth]{figures/fig#1.pdf}}\smallskip}
+\newsavebox{\tbl}
+\newenvironment{dataTable}[1]{\par\smallskip\begin{lrbox}{\tbl}\small\renewcommand{\arraystretch}{1.48}\begin{tabular}{#1}\hline}{\hline\end{tabular}\end{lrbox}\centerline{\ifdim\wd\tbl>\linewidth\resizebox{\linewidth}{!}{\usebox{\tbl}}\else\usebox{\tbl}\fi}\smallskip}

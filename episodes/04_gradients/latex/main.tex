@@ -1,0 +1,702 @@
+\documentclass[12pt]{article}
+\usepackage{notes}
+\hypersetup{pdftitle={Gradients by hand | Episode 04}}
+\begin{document}
+\thispagestyle{empty}
+{\sffamily BUILDING AN LLM FROM SCRATCH \hfill EPISODE 04}
+\smallskip\hrule
+\vspace*{34mm}
+{\Huge\bfseries Gradients by hand\par}
+{\Large How does a language model decide which scores to change?\par}
+\vspace{18mm}
+\[
+\underbrace{\theta_{\rm new}}_{\text{updated weights}}
+=\underbrace{\theta_{\rm old}}_{\text{current weights}}
+-\underbrace{\eta}_{\text{learning rate}}\,
+\underbrace{\nabla_\theta L}_{\text{gradient}}
+\]
+\vspace{16mm}
+\large Start with the slope between two points. By the end of this chapter you will calculate all sixteen derivatives of a small language model, update its weights and check the loss in Python.\par
+\normalsize\vfill\hrule\smallskip
+Theory and worked examples \hfill \hyperlink{p2}{Contents $\to$}
+
+\lesson{2}{STUDY GUIDE}{How to use this chapter}
+
+Start with a question from Episode 03. Raising one score helped our name model. Raising it further hurt. Can we work out a useful direction before we change a single weight?\par
+
+Read one section at a time. Keep a pencil handy and cover the next line before you calculate. You can follow every example without running Python.\par
+\medskip\hyperlink{p3}{\textbf{01    Slopes and derivatives $\cdot$ p. 3}}\par From two points to a tangent, with limits and the rules of differentiation.\par
+\medskip\hyperlink{p8}{\textbf{02    A model with two parameters $\cdot$ p. 8}}\par Follow the chain rule, collect a gradient and take two training steps.\par
+\medskip\hyperlink{p13}{\textbf{03    Back to anna and ava $\cdot$ p. 13}}\par Rebuild the data, softmax probabilities and average loss from Episode 03.\par
+\medskip\hyperlink{p17}{\textbf{04    From one score to all sixteen $\cdot$ p. 17}}\par Derive the END gradient, then train the whole table and check the result.\par
+\medskip\hyperlink{p24}{\textbf{05    Code and practice $\cdot$ p. 24}}\par Read the training loop, solve the exercises and check the answer key.\par
+\medskip\hyperlink{p27}{\textbf{06    Notation at a glance $\cdot$ p. 27}}\par Look up a symbol, its Python equivalent and what stays fixed.\par
+\medskip\hyperlink{p28}{\textbf{07    Time complexity and optimisation $\cdot$ pp. 28--31}}\par Compare coordinate search, analytical derivatives and the $p-y$ shortcut.\par
+\checknote{A WAY BACK IN}{If the formulas start to blur, ask three questions. Which number am I changing? Which output am I measuring? What stays fixed? Page 17 puts all three together.}
+
+\lesson{3}{01   /   SLOPES}{What does a slope measure?}
+
+In our first practice model the adjustable number is w. The loss is L(w) = (w $-$ 5)${}^2$. A lower loss means a better fit. We use a square so missing by 2 in either direction costs 4.\par
+\diagram{3}
+\topic{Why divide?}
+
+From A to B, weight increases by 1 and loss falls by 5. Divide the output change by the input change to express the result per one unit of input. The straight line joining A and B is a secant.\par
+\[
+\text{Average slope}=\frac{\text{change in loss}}{\text{change in weight}}=\frac{4-9}{3-2}=-5
+\]
+
+From 2 to 4, loss falls from 9 to 1. That is a drop of 8 across two units, or 4 per unit on average. The slope is $-$4. The interval you choose matters.\par
+\checknote{ZERO AVERAGE SLOPE}{Try weights 3 and 7. Both losses equal 4, so the average slope is zero. Between them, loss fell to zero and rose again. Equal endpoints can hide a lot of change.}
+
+\lesson{4}{01   /   LIMITS}{Two points get closer}
+
+Switch to f(x) = x${}^2$. Keep point A at x = 3 and put B at 3 + h. The letter h means the change in input. A negative h puts B on the left. We want the slope right at A.\par
+\[
+\text{Average slope}=\frac{f(3+h)-f(3)}{h}\qquad(h\ne0)
+\]
+\begin{dataTable}{lccc}
+\textbf{Change h} & \textbf{Second input} & \textbf{Second output} & \textbf{Average slope} \\\hline
+$-$0.1 & 2.9 & 8.41 & 5.9 \\
+$-$0.01 & 2.99 & 8.9401 & 5.99 \\
+0 & 3 & 9 & Undefined (0 / 0) \\
++0.01 & 3.01 & 9.0601 & 6.01 \\
++0.1 & 3.1 & 9.61 & 6.1 \\
+\end{dataTable}
+\topic{What does “limit” ask?}
+
+As B approaches A from either side, which number do the slopes approach? Here the answer is 6. That limiting slope is the derivative. The table suggests the answer. On the next page we prove it.\par
+\topic{Three questions that sound similar}
+\begin{dataTable}{lc}
+\textbf{Question} & \textbf{What to check at x = 3} \\\hline
+Does the output have a limit? & Nearby outputs approach the same number from both sides. \\
+Is the function continuous? & That limit also equals the actual output at 3. \\
+Is it differentiable? & The average slopes approach one finite value. \\
+\end{dataTable}
+
+For example, define g(x) = 2x except that g(3) = 100. The nearby outputs still approach 6. Its limit exists, but the value 100 breaks continuity at 3.\par
+\checknote{A USEFUL COUNTEREXAMPLE}{A sharp corner can be continuous. For f(x) = |x|, both sides meet at zero. The slopes approach $-$1 from the left and +1 from the right, so there is no derivative at zero.}
+
+\lesson{5}{01   /   FIRST PRINCIPLES}{Why the derivative of x² is 2x}
+
+The prime in f${}^\prime$(x) means “the derivative of f at x.” Hold x fixed and let h shrink. Read lim as an instruction to find the value the following expression approaches.\par
+\[
+f'(x)=\lim_{h\to0}\frac{f(x+h)-f(x)}{h}
+\]
+\topic{First simplify the average slope}
+
+Keep h nonzero throughout these steps. We are still using two distinct points.\par
+\begin{dataTable}{lc}
+\textbf{Operation} & \textbf{Average slope} \\\hline
+\noalign{\vskip 4pt}
+Substitute f(x) = x${}^2$ & $\displaystyle \frac{(x+h)^2-x^2}{h}$ \\\noalign{\vskip 4pt}
+\noalign{\vskip 4pt}
+Multiply (x + h) by (x + h) & $\displaystyle \frac{x^2+xh+hx+h^2-x^2}{h}$ \\\noalign{\vskip 4pt}
+\noalign{\vskip 4pt}
+Cancel x${}^2$ and combine terms & $\displaystyle \frac{2xh+h^2}{h}$ \\\noalign{\vskip 4pt}
+\noalign{\vskip 4pt}
+Factor out h & $\displaystyle \frac{h(2x+h)}{h}$ \\\noalign{\vskip 4pt}
+Divide by the common factor h & $\displaystyle 2x+h$ \\[7pt]
+\end{dataTable}
+\topic{Then evaluate the limit}
+
+The distance between 2x + h and 2x is exactly |h|. If you want the slope within 0.001 of 2x, choose any nonzero |h| below 0.001. The same reasoning works for any positive tolerance. That is why the answer is exact.\par
+\[
+f'(x)=\lim_{h\to0}(2x+h)=2x\quad\Longrightarrow\quad f'(3)=6
+\]
+
+The limit symbol disappears because we evaluated it. The simplified straight line is continuous at h = 0, so direct substitution into 2x + h gives the same answer.\par
+\checknote{THE STEP THAT LOOKS CONTRADICTORY}{The original fraction still gives 0 / 0 at h = 0. Cancelling h tells us what happens everywhere nearby. It never makes division by zero valid.}
+
+\lesson{6}{01   /   LINEAR APPROXIMATION}{The bowl and the ruler}
+
+The curve is y = x${}^2$. At the point (3, 9), the slope is 6. Imagine placing a ruler against the curve there. The straight edge follows the tangent line.\par
+\diagram{6}
+\topic{Recover the equation of the line}
+
+Remember y = mx + c. The derivative gives m = 6. Substitute the point to find c. Since 9 = 6 $\times$ 3 + c, we get c = $-$9. The tangent is y = 6x $-$ 9.\par
+\[
+\Delta y\approx f'(x)\,\Delta x\qquad 6\times0.1=0.6
+\]
+
+The curve reaches 3.1${}^2$ = 9.61. The ruler predicts 9.60. Expand the square to see exactly where the missing 0.01 went.\par
+\[
+(3+h)^2=\underbrace{9+6h}_{\text{tangent prediction}}+\underbrace{h^2}_{\text{gap}}
+\]
+\checknote{WHY A ZERO DERIVATIVE CAN STILL ALLOW CHANGE}{At x = 0 the tangent is horizontal. A step of 0.1 still increases x${}^2$ by 0.01. The derivative measures the linear part of a change. The curve can bend away from it.}
+
+\lesson{7}{01   /   RULE SHEET}{Differentiation shortcuts}
+
+Read d/dx as “differentiate what follows with respect to x.” The symbols u and v stand for functions of x. A prime means take a derivative. The letter c is a constant.\par
+\begin{dataTable}{lcc}
+\textbf{Rule} & \textbf{What to do} & \textbf{Example} \\\hline
+Constant & $\displaystyle c'=0$ & 42 becomes 0 \\
+Identity & $\displaystyle x'=1$ & x + 3 becomes 1 \\
+Power & $\displaystyle (x^n)'=nx^{n-1}$ & x${}^4$ becomes 4x${}^3$ \\
+Constant multiple & $\displaystyle (cu)'=cu'$ & 3x${}^2$ becomes 6x \\
+Sum or difference & $\displaystyle u'\pm v'$ & x${}^2$ $-$ 3x becomes 2x $-$ 3 \\
+Product & $\displaystyle u'v+uv'$ & x${}^2$(x + 3) becomes 3x${}^2$ + 6x \\
+\noalign{\vskip 4pt}
+Quotient & $\displaystyle \frac{u'v-uv'}{v^2}$ & Only where v $\ne$ 0 \\\noalign{\vskip 4pt}
+Exponential & $\displaystyle (e^x)'=e^x$ & At x = 0 the slope is 1 \\
+\noalign{\vskip 4pt}
+Natural log & $\displaystyle (\ln x)'=\frac1x$ & Only where x > 0 \\\noalign{\vskip 4pt}
+\end{dataTable}
+\topic{Worked example   /   A quotient}
+
+For f(x) = x${}^3$ / (x + 2), take the top as u and the bottom as v. Their derivatives are 3x${}^2$ and 1. Keep the entire numerator in brackets.\par
+\[
+f'(x)=\frac{3x^2(x+2)-x^3\cdot1}{(x+2)^2}=\frac{2x^3+6x^2}{(x+2)^2}\quad(x\ne-2)
+\]
+
+A frequent slip is to multiply two derivatives when differentiating a product. Each changing factor contributes a term. For x${}^2$(x + 3), the terms are 2x(x + 3) and x${}^2$(1).\par
+\checknote{PENCIL CHECK}{Differentiate 3x${}^2$ by repeating page 5 with a 3 outside the square. You get 6x + 3h before taking the limit, then 6x. This checks the constant multiple rule.}
+
+\lesson{8}{02   /   CHAIN RULE}{How a change travels through code}
+
+Suppose x feeds a multiplication, then a subtraction, then a square. A change to x reaches the output through all three operations. Start by following the values forward.\par
+{\small\begin{verbatim}
+x = 3
+a = 3 * x       # 9
+b = a - 5       # 4
+y = b ** 2      # 16
+\end{verbatim}}
+\diagram{8}
+\topic{Next follow the rates}
+\begin{dataTable}{lcc}
+\textbf{Operation} & \textbf{Local derivative} & \textbf{Why} \\\hline
+\noalign{\vskip 4pt}
+a = 3x & $\displaystyle \frac{da}{dx}=3$ & A change of 0.01 becomes 0.03. \\\noalign{\vskip 4pt}
+\noalign{\vskip 4pt}
+b = a $-$ 5 & $\displaystyle \frac{db}{da}=1$ & Subtracting 5 preserves the change. \\\noalign{\vskip 4pt}
+\noalign{\vskip 4pt}
+y = b${}^2$ & $\displaystyle \frac{dy}{db}=2b=8$ & Evaluate the outer slope at b = 4. \\\noalign{\vskip 4pt}
+\end{dataTable}
+
+For each unit of x, a changes by 3 units. Each unit of a passes through to b. Each unit of b has a local effect of 8 on y. Multiply these rates along the path.\par
+\[
+\frac{dy}{dx}=\frac{dy}{db}\times\frac{db}{da}\times\frac{da}{dx}=8\times1\times3=24
+\]
+\topic{Where the brackets come from}
+
+Write the whole calculation as y = (3x $-$ 5)${}^2$. The outer derivative is 2b. Put the original expression for b back into it, then multiply by the inner derivative of 3.\par
+\[
+\frac{dy}{dx}=\underbrace{2(3x-5)}_{\text{outer slope}}\times\underbrace{3}_{\text{inner slope}}\quad\Longrightarrow\quad y'(3)=24
+\]
+\checknote{SANITY CHECK}{A step from 3 to 3.01 predicts an increase of 0.24. The actual output is 4.03${}^2$ = 16.2409. The derivative at 3 is exact, while the change over a finite step is an estimate.}
+
+\lesson{9}{02   /   PARTIAL DERIVATIVES}{One prediction, two parameters}
+
+Use the straight line y = mx + c from school. We call the slope w (weight) and the intercept b (bias). Our practice model has one training example. For input 2, we want prediction 10. The loss is squared error.\par
+{\small\begin{verbatim}
+x, target = 2, 10
+w, b = 3, 1
+prediction = w*x + b      # 7
+error = prediction - target  # -3
+loss = error**2           # 9
+\end{verbatim}}
+\topic{Change one parameter at a time}
+\begin{dataTable}{lccccc}
+\textbf{Experiment} & \textbf{w} & \textbf{b} & \textbf{Prediction} & \textbf{Error} & \textbf{Loss} \\\hline
+Start & 3 & 1 & 7 & $-$3 & 9 \\
+Only w increases & 4 & 1 & 9 & $-$1 & 1 \\
+Only b increases & 3 & 2 & 8 & $-$2 & 4 \\
+\end{dataTable}
+
+These are finite changes. To measure sensitivity right at the start, compute a partial derivative. The symbol $\partial$ means we vary one input while holding the other independent inputs fixed.\par
+\topic{Follow each path to the loss}
+
+Both paths share the last two operations. The derivative of error with respect to prediction is 1. The derivative of loss with respect to error is 2 $\times$ ($-$3) = $-$6.\par
+\[
+\frac{\partial L}{\partial w}=(-6)\times1\times2=-12\qquad\frac{\partial L}{\partial b}=(-6)\times1\times1=-6
+\]
+
+Collect the slopes in parameter order. The symbol $\nabla$ is read “nabla.” Here $\nabla$L means the gradient of loss with respect to (w, b).\par
+{\small\begin{verbatim}
+parameters = [3, 1]      # What we can change
+gradient   = [-12, -6]   # How loss responds here
+\end{verbatim}}
+\checknote{WHY THESE TWO NUMBERS DIFFER}{At x = 2 the weight has twice the influence. At x = 0 the weight has no effect.}
+
+\lesson{10}{02   /   GRADIENT DESCENT}{Update both numbers together}
+
+A positive partial derivative tells us a small decrease in that parameter helps. A negative derivative tells us a small increase helps. Subtracting the gradient handles both signs. The learning rate $\eta$ (eta) scales the step.\par
+\[
+w_{\rm new}=w_{\rm old}-\eta\frac{\partial L}{\partial w}\qquad b_{\rm new}=b_{\rm old}-\eta\frac{\partial L}{\partial b}
+\]
+\topic{First update   /   Use $\eta$ = 0.01}
+{\small\begin{verbatim}
+new_w = 3 - 0.01 * (-12)  # 3.12
+new_b = 1 - 0.01 * (-6)   # 1.06
+\end{verbatim}}
+
+Both slopes come from the same starting parameters. Now run the actual model again. Prediction is 2 $\times$ 3.12 + 1.06 = 7.30. Error is $-$2.70. Squaring gives 7.29.\par
+\topic{Second update   /   Recalculate the gradient}
+
+Use the new error in both formulas. The weight slope is 4 $\times$ ($-$2.7) = $-$10.8. The bias slope is 2 $\times$ ($-$2.7) = $-$5.4. Start from the latest weight and bias.\par
+{\small\begin{verbatim}
+new_w = 3.12 - 0.01 * (-10.8)   # 3.228
+new_b = 1.06 - 0.01 * (-5.4)    # 1.114
+\end{verbatim}}
+\begin{dataTable}{lccccc}
+\textbf{Updates} & \textbf{Weight} & \textbf{Bias} & \textbf{Prediction} & \textbf{Error} & \textbf{Loss} \\\hline
+0 & 3 & 1 & 7 & $-$3 & 9 \\
+1 & 3.12 & 1.06 & 7.30 & $-$2.70 & 7.29 \\
+2 & 3.228 & 1.114 & 7.57 & $-$2.43 & 5.9049 \\
+\end{dataTable}
+\topic{Why can we combine individual changes?}
+
+Locally, contributions add. At the start, increasing both parameters by 0.01 predicts a loss change of $-$12(0.01) $-$ 6(0.01) = $-$0.18. The actual change is $-$0.1791. Curvature explains the small gap.\par
+\checknote{IMPLEMENTATION TIP}{Gradient descent uses this local information to choose an update. We can evaluate the actual loss afterwards without constructing a tangent line.}
+
+\lesson{11}{02   /   LEARNING RATES}{When a step goes too far}
+
+Reset to w = 3 and b = 1. Change only the learning rate. Every run starts with prediction 7, error $-$3 and loss 9. Follow the signed error to see when the model crosses the target.\par
+\diagram{11}
+\begin{dataTable}{lccc}
+\textbf{Rate} & \textbf{First prediction} & \textbf{First loss} & \textbf{Behaviour over time} \\\hline
+0.01 & 7.3 & 7.29 & Slow approach \\
+0.05 & 8.5 & 2.25 & Error halves each step \\
+0.10 & 10 & 0 & Reaches target in one step \\
+0.15 & 11.5 & 2.25 & Crosses target, getting closer \\
+0.20 & 13 & 9 & Bounces between 7 and 13 \\
+0.30 & 16 & 36 & Error magnitude doubles \\
+\end{dataTable}
+\topic{Why exactly these rates?}
+
+Let e mean error here. The updated parameters are w $-$ 4$\eta$e and b $-$ 2$\eta$e. Substitute both into the error formula and gather the terms.\par
+\[
+e_{\rm new}=2(w-4\eta e)+(b-2\eta e)-10=e(1-10\eta)
+\]
+\checknote{A RULE FOR THIS TOY MODEL}{For this example, error shrinks when |1 $-$ 10$\eta$| < 1, or 0 < $\eta$ < 0.2. These thresholds depend on the model and loss. The name model uses a different learning rate.}
+
+\lesson{12}{02   /   MINIMA}{What counts as a minimum?}
+
+A local minimum is at least as low as nearby values. A global minimum is at least as low as every possible value. The two can coincide. A slope can tell you which way is locally downhill without showing where a deeper valley lies.\par
+\diagram{12}
+\topic{Why does the slope vanish at a smooth minimum?}
+
+A positive slope would let you go lower by moving left. A negative slope would let you go lower by moving right. That leaves zero at a differentiable interior minimum. A zero slope alone could also mean a peak, or a flat point on a rising curve such as x${}^3$ at zero.\par
+\topic{Several solutions can fit the same data}
+
+Our toy model reaches zero loss whenever 2w + b = 10. There are infinitely many solutions. Here are two of them.\par
+\begin{dataTable}{lccc}
+\textbf{Parameters} & \textbf{Prediction at x = 2} & \textbf{Training loss} & \textbf{Prediction at x = 5} \\\hline
+w = 3, b = 4 & 10 & 0 & 19 \\
+w = 4.5, b = 1 & 10 & 0 & 23.5 \\
+\end{dataTable}
+
+The single training example cannot tell us which prediction at x = 5 is better. We need more evidence.\par
+\checknote{WHEN TO STOP}{In practice, track held-out performance as well as training loss. When validation loss rises persistently while training loss falls, check for overfitting. Episode 08 returns to this.}
+
+\lesson{13}{03   /   EPISODE 03 REVIEW}{Rebuild the nine predictions}
+
+Our bigram model sees only the current token. START lets it predict a first character. END lets it learn when to stop. Each arrow below creates one training example.\par
+anna      START $\to$ a $\to$ n $\to$ n $\to$ a $\to$ END\par ava        START $\to$ a $\to$ v $\to$ a $\to$ END\par
+\topic{Count the transitions}
+\begin{dataTable}{lccccc}
+\textbf{Input / next} & \textbf{a} & \textbf{n} & \textbf{v} & \textbf{END} & \textbf{Total} \\\hline
+START & 2 & 0 & 0 & 0 & 2 \\
+a & 0 & 1 & 1 & 2 & 4 \\
+n & 1 & 1 & 0 & 0 & 2 \\
+v & 1 & 0 & 0 & 0 & 1 \\
+\end{dataTable}
+
+The two names give five plus four predictions. After a, the four targets in training order are n, END, v, END. Dividing the counts by four gives the observed proportions [0, 0.25, 0.25, 0.50].\par
+\topic{From count table to adjustable scores}
+
+In Episode 01 we normalized counts. In Episode 03 we gave each transition an adjustable score in W. Input selects a row, output a column.\par
+{\small\begin{verbatim}
+inputs  = ["START", "a", "n", "v"]
+outputs = ["a", "n", "v", "END"]
+W = np.zeros((4, 4))
+scores = W[1]      # input a, all four possible outputs
+w = W[1, 3]        # score for a followed by END
+\end{verbatim}}
+
+A weight is a stored parameter. A score, also called a logit, is a number sent to softmax. This model uses the selected weights directly as scores. Later models will compute scores through several operations.\par
+\checknote{INDEXING CHECK}{Keep both orders visible. Index 0 means START for an input and a for an output.}
+
+\lesson{14}{03   /   SOFTMAX}{One score changes a whole row}
+
+Softmax turns arbitrary scores into probabilities. Exponentiation makes each entry positive. Dividing by the row total makes the probabilities add to one. Each row has its own denominator.\par
+\[
+e^0=1\qquad e^{\ln 2}=2\qquad p_i=\frac{e^{z_i}}{\sum_j e^{z_j}}
+\]
+
+The letter z stands for a score. The sum runs over every possible next token j in this row. The index i picks the one whose probability we want.\par
+\topic{Keep just one score adjustable}
+
+Set w = W[a, END] and leave the other three scores at zero. We keep w in the expression so we can ask how the probabilities respond to it.\par
+\begin{dataTable}{lcccc}
+\textbf{Stage} & \textbf{a} & \textbf{n} & \textbf{v} & \textbf{END} \\\hline
+Scores & 0 & 0 & 0 & w \\
+Exponentials & 1 & 1 & 1 & exp(w) \\
+\noalign{\vskip 4pt}
+Probabilities & $\displaystyle \frac1D$ & $\displaystyle \frac1D$ & $\displaystyle \frac1D$ & $\displaystyle \frac{e^w}D$ \\\noalign{\vskip 4pt}
+\end{dataTable}
+
+D is shorthand for 3 + exp(w). For example, at w = ln 2 the denominator is 5. Each unchanged outcome gets 1/5, while END gets 2/5.\par
+\diagram{14}
+
+Each bar has the same total width. The segments from left to right are a, n, v and END. An increase in the END share necessarily leaves less for the other three.\par
+\topic{How to read the parentheses}
+{\small\begin{verbatim}
+p_n   = 1 / (3 + exp(w))
+p_end = exp(w) / (3 + exp(w))
+\end{verbatim}}
+\checknote{FORMULA VERSUS VALUE}{The formulas work for any w while the other scores stay zero. At w = 0 both give 0.25. Once other scores change too, recompute all four exponentials.}
+
+\lesson{15}{03   /   NEGATIVE LOG-LIKELIHOOD}{Which probability gets penalized?}
+
+Take the probability assigned to the actual next token. A high probability should give a small penalty. We use the negative natural logarithm. The natural log asks which power of e gives its input.\par
+\[
+L=-\ln(p_{\rm correct})
+\]
+\diagram{15}
+
+ln(1) = 0. As the correct probability approaches zero, the penalty grows without bound. Natural logs measure this loss in nats. Logs also turn products into sums, so we can add losses along a sequence.\par
+\topic{Revisit the END experiment}
+\begin{dataTable}{lccc}
+\textbf{Target after a} & \textbf{Initial loss} & \textbf{At w = ln 2} & \textbf{At w = ln 100} \\\hline
+n & 1.3863 & 1.6094 & 4.6347 \\
+END & 1.3863 & 0.9163 & 0.0296 \\
+v & 1.3863 & 1.6094 & 4.6347 \\
+END & 1.3863 & 0.9163 & 0.0296 \\
+Mean over 4 & 1.3863 & 1.2629 & 2.3321 \\
+Mean over all 9 & 1.3863 & 1.3314 & 1.8067 \\
+\end{dataTable}
+
+At ln 100, END gets about 97\%. That helps two predictions. The two large penalties for n and v outweigh those gains. The other five predictions still cost ln 4 each.\par
+\checknote{WHY AN UNSEEN TRANSITION STILL MATTERS}{There is no a $\to$ a training observation, so it receives no individual loss here. Its score still changes the shared denominator and affects every observed target in this row.}
+
+\lesson{16}{03   /   CROSS-ENTROPY}{Same average, grouped differently}
+
+For the a row, write q(n) for the predicted probability of n. The four observed targets are n, END, v and END. Each observation gets equal weight in the average negative log-likelihood (NLL).\par
+\[
+\begin{aligned}L_{\rm avg}&=-\frac{\ln q_n+\ln q_{\rm END}+\ln q_v+\ln q_{\rm END}}{4}\\[5pt]&=-\left(\tfrac14\ln q_n+\tfrac14\ln q_v+\tfrac12\ln q_{\rm END}\right)\end{aligned}
+\]
+
+The two END terms became 2/4. Those fractions are the observed frequencies P. The predicted probabilities are Q. Grouping identical observations gives the empirical cross-entropy.\par
+\[
+H(P,Q)=-\sum_i P_i\ln Q_i
+\]
+\topic{Try a prediction that favours n}
+\begin{dataTable}{lcccc}
+\textbf{Outcome} & \textbf{Observed P} & \textbf{Predicted Q} & \textbf{Penalty} & \textbf{Contribution} \\\hline
+a & 0 & 0.05 & 2.9957 & 0 \\
+n & 0.25 & 0.80 & 0.2231 & 0.0558 \\
+v & 0.25 & 0.05 & 2.9957 & 0.7489 \\
+END & 0.50 & 0.10 & 2.3026 & 1.1513 \\
+\end{dataTable}
+
+Sum the last column to get 1.9560. The division by four is already in P. For the whole dataset, weight each row average by how often its input occurs.\par
+\topic{Why perfect frequencies still cost something}
+
+If Q matches P, the loss on this row is $-$[$\frac12$ ln 0.25 + $\frac12$ ln 0.5] = 1.0397. This minimum is the entropy of P. Knowing the frequencies still leaves uncertainty about which token comes next. A zero-frequency outcome contributes zero.\par
+\checknote{THE NUMBER TO COMPARE WITH TRAINING}{At the best possible bigram distributions, START and v cost zero. The n row costs ln 2 per observation. The overall lower bound is [4 $\times$ 1.03972 + 2 $\times$ ln 2] / 9 $\approx$ 0.61613. Finite softmax scores can approach it arbitrarily closely.}
+
+\lesson{17}{04   /   BACKWARD PASS}{One weight, four probabilities}
+
+We change w = W[a, END]. Hold the other 15 weights at zero. For now we measure the effect on each probability in this row. The next page connects those effects to loss.\par
+\topic{Keep the variable until you have the derivative}
+\begin{dataTable}{lcc}
+\textbf{Notation} & \textbf{Read it as} & \textbf{Result} \\\hline
+\noalign{\vskip 4pt}
+p(w) & Probability of END for any w & $\displaystyle \frac{e^w}{3+e^w}$ \\\noalign{\vskip 4pt}
+p(0) & Probability at the current weight & $\displaystyle 0.25$ \\[7pt]
+\noalign{\vskip 4pt}
+p${}^\prime$(w) & Slope formula for the END probability & $\displaystyle \frac{3e^w}{(3+e^w)^2}$ \\\noalign{\vskip 4pt}
+p${}^\prime$(0) & Slope at the current weight & $\displaystyle 0.1875$ \\[7pt]
+\end{dataTable}
+
+Let E = exp(w) and D = 3 + E. The derivative of exp(w) is exp(w) itself. The constant 3 has derivative zero. So E${}^\prime$ = E and D${}^\prime$ = E.\par
+
+Use the quotient rule from page 7. For END the numerator is E. For n, v and a it is the constant 1, so its derivative is zero.\par
+\topic{Case 1   /   How does the END probability change?}
+\[
+\frac{dp_{\rm END}}{dw}=\frac{ED-E^2}{D^2}=\frac{E(D-E)}{D^2}=\frac{3E}{D^2}
+\]
+
+At w = 0, E = 1 and D = 4. The slope is 3/16 = +0.1875. Increasing the score gives END a larger share.\par
+\topic{Case 2   /   What happens to n, v and a?}
+\[
+\frac{dp_n}{dw}=\frac{0\cdot D-1\cdot E}{D^2}=-\frac{E}{D^2}
+\]
+
+At w = 0, this gives $-$1/16 = $-$0.0625. Each of the other three probabilities falls as the END score rises.\par
+\checknote{SELF-CHECK}{Check the four slopes. The three decreases of 0.0625 balance the increase of 0.1875. Their sum must be zero because the sum of all probabilities stays 1.}
+
+\lesson{18}{04   /   CHAIN RULE}{One weight, four different losses}
+
+Keep w at zero for all four observations. Each has its own correct next token. Follow the path from w to the probability of that correct token and then to its loss.\par
+\[
+L=-\ln p\qquad\frac{dL}{dp}=-\frac1p\qquad-\frac1{0.25}=-4
+\]
+\topic{If the correct token is n}
+
+When w rises, the shared denominator rises. The probability of n falls, so the loss rises. Multiply the two local derivatives to get the rate of that increase.\par
+\diagram{18}
+\[
+\frac{dL}{dw}=\frac{dL}{dp_n}\times\frac{dp_n}{dw}=(-4)(-0.0625)=+0.25
+\]
+\topic{If the correct token is END}
+
+When w rises, the probability of END rises. Its loss falls. Only the probability slope changes in this calculation because the initial probabilities are all equal.\par
+\[
+\frac{dL}{dw}=\frac{dL}{dp_{\rm END}}\times\frac{dp_{\rm END}}{dw}=(-4)(0.1875)=-0.75
+\]
+\begin{dataTable}{lcccc}
+\textbf{Observation} & \textbf{dL/dp} & \textbf{dp/dw} & \textbf{dL/dw} & \textbf{Helpful move} \\\hline
+a $\to$ n & $-$4 & $-$0.0625 & +0.25 & Lower w \\
+a $\to$ END & $-$4 & +0.1875 & $-$0.75 & Raise w \\
+a $\to$ v & $-$4 & $-$0.0625 & +0.25 & Lower w \\
+a $\to$ END & $-$4 & +0.1875 & $-$0.75 & Raise w \\
+\end{dataTable}
+\checknote{THE QUESTION THAT CHANGES EACH TIME}{Read down the dL/dw column. All four numbers refer to exactly the same weight. Two observations favour each direction, but the strengths differ.}
+
+\lesson{19}{04   /   MEAN LOSS}{Why divide by nine?}
+
+Our goal is the mean loss over the whole dataset. Each individual loss depends on the weights used for its prediction. Adding those nine losses and dividing by nine defines the objective.\par
+\[
+L_{\rm avg}=\frac{L_1+L_2+\cdots+L_9}{9}
+\]
+\topic{Differentiate both sides}
+
+The instruction $\partial$/$\partial$w means “take the derivative of what follows with respect to w.” Applying it to the average is like applying it to the expression that defines the average.\par
+\[
+\begin{aligned}\frac{\partial L_{\rm avg}}{\partial w}&=\frac19\frac{\partial}{\partial w}(L_1+L_2+\cdots+L_9)\\[6pt]&=\frac19\left(\frac{\partial L_1}{\partial w}+\frac{\partial L_2}{\partial w}+\cdots+\frac{\partial L_9}{\partial w}\right)\end{aligned}
+\]
+
+The constant multiple rule leaves 1/9 outside. The sum rule lets us differentiate the terms separately. Five observations never look up the a row, so all five contribute zero to this derivative.\par
+\begin{dataTable}{lc}
+\textbf{In training order} & \textbf{Contributions to the END weight derivative} \\\hline
+anna & 0,   +0.25,   0,   0,   $-$0.75 \\
+ava & 0,   +0.25,   0,   $-$0.75 \\
+\end{dataTable}
+\[
+\text{Row mean}=-\frac14\qquad \text{Full mean}=\frac{0.25-0.75+0.25-0.75}{9}=-\frac19
+\]
+
+At the all-zero model, increasing the a $\to$ END weight slightly lowers the average training loss. That is the direction Episode 03 discovered by hand.\par
+\checknote{VERIFY THE SIGN}{Change only this weight from 0 to 0.1. The derivative predicts a loss near 1.386294 $-$ 0.011111 = 1.375183. The actual loss is 1.375607. We will update all 16 together on page 22.}
+
+\lesson{20}{04   /   GENERAL RULE}{Why “predicted minus target” works}
+
+We can get every derivative for one observation in a single subtraction. Here is a proof that works for any scores. Let z be the selected score row, t the correct token and D the sum of all four exponentials.\par
+\topic{Rewrite one observation’s loss}
+\[
+p_t=\frac{e^{z_t}}{D}\qquad L=-\ln\left(\frac{e^{z_t}}D\right)=\ln D-z_t
+\]
+
+Two log rules do the work. The log of a quotient is the log of the top minus the log of the bottom. And ln(exp(z)) gives back z. The leading minus reverses both signs.\par
+\topic{Differentiate with respect to one score z[i]}
+
+The first term, ln(D), depends on every score. By the chain rule, its derivative is (1/D) $\times$ exp(z[i]). Only one exponential in D varies with z[i]. That fraction is exactly p[i].\par
+
+The second term subtracts the correct score z[t]. If i is the correct token, its derivative contributes $-$1. Otherwise z[t] is fixed and contributes 0.\par
+\[
+\frac{\partial L}{\partial z_i}=\frac{e^{z_i}}D-y_i=\underbrace{p_i}_{\text{prediction}}-\underbrace{y_i}_{\text{target}}
+\]
+
+Here y is the one-hot target. Write 1 at the correct token and 0 everywhere else. Subtract this row from the prediction to get all four score derivatives.\par
+\topic{One-hot encoding simply records which token is correct}
+\begin{dataTable}{lcccc}
+\textbf{Input a, target n} & \textbf{a} & \textbf{n} & \textbf{v} & \textbf{END} \\\hline
+Predicted p & 0.25 & 0.25 & 0.25 & 0.25 \\
+One-hot y & 0 & 1 & 0 & 0 \\
+Gradient p $-$ y & +0.25 & $-$0.75 & +0.25 & +0.25 \\
+\end{dataTable}
+\checknote{READ ACROSS THIS TABLE}{Each column is a different score derivative for this one loss. Only the selected row receives these values. Because the scores come directly from W here, these are also the selected weight derivatives.}
+
+\lesson{21}{04   /   ACCUMULATION}{Build the full gradient matrix}
+
+Each observation adds a four-number contribution to one row of W. Keep the same starting weights for all nine observations. Every unselected row gets zero from that observation.\par
+\begin{dataTable}{lcccc}
+\textbf{Input $\to$ target} & \textbf{a} & \textbf{n} & \textbf{v} & \textbf{END} \\\hline
+START $\to$ a & -0.75 & +0.25 & +0.25 & +0.25 \\
+a $\to$ n & +0.25 & -0.75 & +0.25 & +0.25 \\
+n $\to$ n & +0.25 & -0.75 & +0.25 & +0.25 \\
+n $\to$ a & -0.75 & +0.25 & +0.25 & +0.25 \\
+a $\to$ END & +0.25 & +0.25 & +0.25 & -0.75 \\
+START $\to$ a & -0.75 & +0.25 & +0.25 & +0.25 \\
+a $\to$ v & +0.25 & +0.25 & -0.75 & +0.25 \\
+v $\to$ a & -0.75 & +0.25 & +0.25 & +0.25 \\
+a $\to$ END & +0.25 & +0.25 & +0.25 & -0.75 \\
+\end{dataTable}
+
+The highlighted observations select the a row. Add their four contributions column by column. The sum is [1, 0, 0, $-$1]. Repeat for each input, then divide the whole matrix by nine.\par
+\topic{Gradient of the mean training loss}
+\begin{dataTable}{lcccc}
+\textbf{Input} & \textbf{a} & \textbf{n} & \textbf{v} & \textbf{END} \\\hline
+START & -0.166667 & 0.055556 & 0.055556 & 0.055556 \\
+a & 0.111111 & 0 & 0 & -0.111111 \\
+n & -0.055556 & -0.055556 & 0.055556 & 0.055556 \\
+v & -0.083333 & 0.027778 & 0.027778 & 0.027778 \\
+\end{dataTable}
+
+Positive entries lower a score when we subtract the gradient. Negative entries raise it. The entries in each row sum to zero before rounding, since both the prediction and the target sum to one.\par
+\checknote{A SECOND WAY TO CHECK ANY CELL}{For any cell, compute (number of times the input appears $\times$ predicted probability $-$ observed count of that transition) / 9. For START $\to$ a, that is (2 $\times$ 0.25 $-$ 2) / 9 = $-$1/6.}
+
+\lesson{22}{04   /   TRAINING}{Take the first full training step}
+
+Start from W = 0 and choose $\eta$ = 0.9 for convenient arithmetic. This is a full-batch update. All nine observations contribute to one gradient before we change any scores.\par
+\[
+\begin{aligned} W_{\rm new}&=W_{\rm old}-\underbrace{0.9}_{\text{learning rate}}\underbrace{\nabla L}_{\text{gradient}}\\ \text{START}\to\text{a}\quad &0-0.9\times(-1/6)=0.15\\ \text{a}\to\text{END}\quad &0-0.9\times(-1/9)=0.10\end{aligned}
+\]
+\topic{New scores}
+\begin{dataTable}{lcccc}
+\textbf{Input} & \textbf{a} & \textbf{n} & \textbf{v} & \textbf{END} \\\hline
+START & 0.150 & -0.050 & -0.050 & -0.050 \\
+a & -0.100 & 0 & 0 & 0.100 \\
+n & 0.050 & 0.050 & -0.050 & -0.050 \\
+v & 0.075 & -0.025 & -0.025 & -0.025 \\
+\end{dataTable}
+\topic{New probabilities after row-wise softmax}
+\begin{dataTable}{lcccc}
+\textbf{Input} & \textbf{a} & \textbf{n} & \textbf{v} & \textbf{END} \\\hline
+START & 0.28934 & 0.23689 & 0.23689 & 0.23689 \\
+a & 0.22564 & 0.24938 & 0.24938 & 0.27560 \\
+n & 0.26249 & 0.26249 & 0.23751 & 0.23751 \\
+v & 0.26921 & 0.24360 & 0.24360 & 0.24360 \\
+\end{dataTable}
+
+The scores for a $\to$ n and a $\to$ v stayed zero. Their probabilities still moved slightly because the shared denominator changed. This is why we recompute the entire row after an update.\par
+\[
+\text{Mean training loss}\qquad 1.386294\longrightarrow1.313649
+\]
+\checknote{WHAT WE VERIFIED}{Episode 03 changed one weight by hand. This update changed several weights using a single rule. The new loss comes from running all nine examples through the new model.}
+
+\lesson{23}{04   /   RESULTS}{Watch the model recover the counts}
+
+Recompute the probabilities and gradient at each step. The learning rate stays at 0.9. The dashed line is the best possible bigram loss for this dataset.\par
+\diagram{23}
+\begin{dataTable}{lcccccc}
+\textbf{Updates} & \textbf{0} & \textbf{1} & \textbf{2} & \textbf{10} & \textbf{100} & \textbf{1000} \\\hline
+Loss & 1.38629 & 1.31365 & 1.24987 & 0.95216 & 0.65565 & 0.61981 \\
+\end{dataTable}
+\topic{Predicted probabilities after 1,000 updates}
+\begin{dataTable}{lcccc}
+\textbf{Input} & \textbf{a} & \textbf{n} & \textbf{v} & \textbf{END} \\\hline
+START & 0.99618 & 0.00127 & 0.00127 & 0.00127 \\
+a & 0.00187 & 0.24937 & 0.24937 & 0.49938 \\
+n & 0.49746 & 0.49746 & 0.00254 & 0.00254 \\
+v & 0.99225 & 0.00258 & 0.00258 & 0.00258 \\
+\end{dataTable}
+
+Compare the a row with [0, 0.25, 0.25, 0.50]. The model has learned nearly the frequencies we counted on page 13. START and v now strongly favour a. The n row favours a and n equally.\par
+
+Why do all this work? We now have a training method that can also adjust shared parameters in more expressive models. The current bigram model still sees just one token of context.\par
+\checknote{TRAINING VERSUS GENERALIZATION}{The loss of 0.61981 measures fit on the same nine predictions we trained on. It tells us nothing directly about performance on new names. The best possible loss here is about 0.61613.}
+
+\lesson{24}{05   /   PYTHON COMPANION}{Read the complete training loop}
+
+Run with Python and NumPy. The two lists encode the nine pairs on page 13, first anna and then ava. Check the two token orders before tracing the indices.\par
+{\small\begin{verbatim}
+import numpy as np
+x = np.array([0, 1, 2, 2, 1, 0, 1, 3, 1])  # inputs
+y = np.array([0, 1, 2, 0, 3, 0, 2, 0, 3])  # targets
+W = np.zeros((4, 4))
+targets = np.eye(4)[y]
+
+for step in range(1001):
+    scores = W[x]                           # 9 by 4
+    shifted = scores - scores.max(axis=1, keepdims=True)
+    total = np.exp(shifted).sum(axis=1, keepdims=True)
+    log_p = shifted - np.log(total)
+    loss = -log_p[np.arange(len(y)), y].mean()
+    if step in (0, 1, 10, 100, 1000):
+        print(step, loss)
+    if step == 1000:
+        break
+
+    contributions = np.exp(log_p) - targets
+    gradient = np.zeros_like(W)
+    for row, change in zip(x, contributions):
+        gradient[row] += change
+    gradient /= len(y)
+    W -= 0.9 * gradient
+\end{verbatim}}
+\topic{Three details worth tracing}
+
+Subtracting the largest score in each row keeps exponentials manageable. It leaves softmax unchanged because the same factor cancels from the top and bottom.\par
+
+W[x] repeats rows for repeated inputs. The += loop accumulates those contributions back into four rows. We divide once by nine. The final break evaluates update 1,000 without taking an extra step.\par
+\checknote{NUMERICAL GRADIENT CHECK}{For one weight, estimate the slope using [L(w + h) $-$ L(w $-$ h)] / (2h). With h = 0.00001, all 16 initial entries agreed within 0.00000000002.}
+
+\lesson{25}{05   /   PRACTICE}{Try it without the answers}
+
+Write one line of reasoning per question. If you get stuck, use the page references. The next page gives worked answers.\par
+\topic{1    Two points and a limit    /    pp. 4-5}
+
+For f(x) = 3x${}^2$, simplify [f(x + h) $-$ f(x)] / h. What does the expression approach at x = 2? Why can you cancel h?\par
+\topic{2    Tangent estimate    /    p. 6}
+
+For f(x) = x${}^2$, start at 3 and move to 3.1. Predict the change using the derivative. How large is the gap from the actual change?\par
+\topic{3    Two parameters    /    pp. 9-10}
+
+Use input 2, weight 6, bias 1 and target 10. Find the prediction, signed error, squared loss and both partial derivatives. Which way should each parameter move?\par
+\topic{4    Learning rate    /    p. 11}
+
+Start from error $-$3. For $\eta$ = 0.15, what are the next two errors? Does crossing the target make the loss worse here?\par
+\topic{5    A shared denominator    /    pp. 14-15}
+
+With scores [0, 0, 0, ln 2], find the four probabilities. Which of n or END incurs the larger penalty when it is the correct token?\par
+\topic{6    Different targets    /    p. 20}
+
+The predicted probabilities are [0.10, 0.20, 0.30, 0.40]. The correct token is END. Write the one-hot target and four score derivatives.\par
+\topic{7    A complete matrix entry    /    pp. 19-22}
+
+At all-zero weights, find the mean-loss derivative for v $\to$ a. Use all nine observations. What score results after one step at $\eta$ = 0.9?\par
+\checknote{BONUS}{Try explaining aloud why the n and v probabilities can change after the first update even when their scores in the a row stay fixed.}
+
+\lesson{26}{05   /   ANSWERS}{Check your reasoning}
+\topic{1    The limit is 12}
+
+Expand to get (6xh + 3h${}^2$) / h. For h $\ne$ 0 this is 6x + 3h, so the limit is 6x. At x = 2 that is 12. The original fraction is still undefined at zero.\par
+\topic{2    The estimate misses by 0.01}
+
+The starting slope is 2 $\times$ 3 = 6. The estimate is 6 $\times$ 0.1 = 0.6. The actual change is 3.1${}^2$ $-$ 3${}^2$ = 0.61. The missing term is (0.1)${}^2$.\par
+\topic{3    The gradient is (12, 6)}
+
+Prediction is 2 $\times$ 6 + 1 = 13. Error is 13 $-$ 10 = 3 and loss is 9. The weight derivative is 2 $\times$ 3 $\times$ 2 = 12. The bias derivative is 2 $\times$ 3 $\times$ 1 = 6. Decrease both slightly. At w = 3 we had the same loss and the opposite gradient.\par
+\topic{4    The errors are +1.5 and $-$0.75}
+
+Multiply by 1 $-$ 10(0.15) = $-$0.5 each time. The sign flips but the size halves. Loss goes from 9 to 2.25 to 0.5625.\par
+\topic{5    The target n costs more}
+
+The exponentials are [1, 1, 1, 2]. Divide by 5 to obtain [0.2, 0.2, 0.2, 0.4]. The n penalty is $-$ln 0.2 $\approx$ 1.6094. The END penalty is $-$ln 0.4 $\approx$ 0.9163.\par
+\topic{6    Subtract one at the correct position}
+
+The target is [0, 0, 0, 1]. Subtraction gives [0.10, 0.20, 0.30, $-$0.60]. The entries sum to zero. Gradient descent raises the END score and lowers the other scores.\par
+\topic{7    The new score is 0.075}
+
+The only v input has target a. Its contribution is 0.25 $-$ 1 = $-$0.75. Divide by 9 to get $-$1/12. The new score is 0 $-$ 0.9($-$1/12) = 0.075.\par
+\checknote{BONUS ANSWER}{Their exponential numerators stay at 1. The denominator changes from 4 to exp($-$0.1) + 1 + 1 + exp(0.1) $\approx$ 4.0100, so each probability falls to about 0.24938.}
+
+\lesson{27}{06   /   REFERENCE}{Notation you can read like code}
+\begin{dataTable}{lcc}
+\textbf{Symbol} & \textbf{Read it as} & \textbf{Python idea} \\\hline
+$\displaystyle f(x)$ & Output for input x & f(x) \\
+$\displaystyle h\text{ or }\Delta x$ & Change in input & new\_x - old\_x \\
+$\displaystyle \Delta y$ & Change in output & new\_y - old\_y \\
+$\displaystyle \lim_{h\to0}$ & What the values approach & Consider both sides \\
+$\displaystyle f'(x)$ & Slope at the current x & derivative(x) \\
+\noalign{\vskip 4pt}
+$\displaystyle \frac d{dx}$ & Differentiate what follows & An operation \\\noalign{\vskip 4pt}
+\noalign{\vskip 4pt}
+$\displaystyle \frac{\partial L}{\partial w}$ & Loss slope for w, holding others fixed & d\_loss\_d\_w \\\noalign{\vskip 4pt}
+$\displaystyle \nabla L$ & All loss slopes in parameter order & gradient \\
+$\displaystyle \eta$ & Learning rate & learning\_rate \\
+$\displaystyle \sum$ & Add the indicated terms & sum(values) \\
+$\displaystyle e^x$ & e raised to x & np.exp(x) \\
+$\displaystyle \ln x$ & Natural logarithm for x > 0 & np.log(x) \\
+$\displaystyle \approx$ & Approximately equal & Close within a tolerance \\
+\end{dataTable}
+\topic{One training step in four lines}
+1   Scores come from the weight row for the input token.\par 2   Softmax gives p. The observed target costs $-$ln(p[target]).\par 3   Add p $-$ one\_hot(target) to the input row. Average over examples.\par 4   Subtract $\eta$ $\times$ gradient from the weights. Recompute the loss.\par
+\topic{Where to look in the series}
+
+Episode 03 in HussainAbuwala/llm-from-scratch supplies the names, token order and manual score experiments. See EPISODE\_03\_THEORY.md and episodes/03\_weights/lesson.py at revision c2f8a09. Pages 21-24 report the full-batch NumPy experiment for this guide. Values are rounded for display.\par
+\checknote{NEXT IN THE SERIES}{We computed each derivative ourselves. Episode 05 asks how a program can record the operations of a forward pass and apply the chain rule automatically.}
+\input{complexity.tex}
+\end{document}

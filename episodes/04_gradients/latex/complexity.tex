@@ -1,0 +1,116 @@
+\lesson{28}{07 / Time complexity}{What does one experiment cost?}
+Imagine you have the loss function from Episode 03 but know no calculus. Can you find a better weight? Try a small change in each direction and keep the best of the three values. This is called \textbf{coordinate search}.
+\begin{dataTable}{lccc}
+Weight for a $\to$ END & $-0.01$ & $0$ & $+0.01$\\\hline
+Mean loss & 1.387410 & 1.386294 & 1.385187\\
+\end{dataTable}
+All other weights start at zero. Keep $+0.01$ and move on to the next weight. Reuse the winning loss as the new baseline.
+\topic{Count the work inside the loops}
+Let $N=9$ be the number of observed pairs, $V=4$ the number of choices per row and $P=V^2=16$ the number of weights. Treat one arithmetic operation, logarithm or exponential as constant work.
+\begin{dataTable}{lc}
+One training example & Cost\\\hline
+Look up a reference to the score row & $O(1)$\\
+Exponentiate every score & $O(V)$\\
+Sum the exponentials & $O(V)$\\
+Divide each exponential by the sum & $O(V)$\\
+Read the target probability and take its negative log & $O(1)$\\
+\end{dataTable}
+These operations run one after another. Add their costs to get $O(V)$ per example. Repeat for $N$ examples and one full loss evaluation costs $O(NV)$.
+{\small\begin{verbatim}
+for each weight:
+    try +step and -step from the same starting value
+    compute a full loss for each of the two trials
+    keep the best of the three choices
+\end{verbatim}}
+Nested loops multiply the work. One sweep costs
+\[
+ O(\underbrace{P}_{\text{weights}}\times
+ \underbrace{2}_{\text{trials}}\times
+ \underbrace{NV}_{\text{full loss}})=O(NV^3).
+\]
+\checknote{COUNT IT}{With the baseline already known, there are 32 extra calls to the full loss function. Each calls softmax nine times. Each softmax computes four exponentials. That gives $32\times9\times4=1{,}152$ exponentials.}
+
+\lesson{29}{07 / Coordinate search}{Which examples actually change?}
+Only examples 2, 5, 7 and 9 use the row for a. Changing a score there leaves the other five losses unchanged. Group the examples by input once in $O(N)$ expected time. Compare the sums within the affected group because all the other terms and the denominator nine stay fixed.
+\begin{dataTable}{lccc}
+Input & Observed targets & Group size $N_i$ & Trials $\times$ examples\\\hline
+START & a, a & 2 & $2\times4\times2=16$\\
+a & n, END, v, END & 4 & $2\times4\times4=32$\\
+n & n, a & 2 & $2\times4\times2=16$\\
+v & a & 1 & $2\times4\times1=8$\\
+\end{dataTable}
+\topic{First improvement: skip unaffected examples}
+For each row, try both directions for each of its $V$ weights. Each trial evaluates $N_i$ examples. The sizes may differ, but every example belongs to exactly one group.
+\[
+ 2V\underbrace{(2+4+2+1)}_{N}=72
+ \quad\text{individual losses.}
+\]
+Each costs $O(V)$ if we recompute softmax every time. The sweep now costs $O(NV^2)$. Equivalently, each example is affected by only $V$ of the $V^2$ weights.
+\topic{Second improvement: share probabilities}
+During one trial all targets in a group see identical scores. Compute their probabilities once, then look up each target.
+{\small\begin{verbatim}
+def group_loss(scores, targets):
+    p = softmax(scores)
+    return sum(-log(p[t]) for t in targets)
+\end{verbatim}}
+The work per trial changes from $O(N_iV)$ to $O(V+N_i)$. With $G$ distinct input groups, adding up the trials gives
+\[
+ \sum_{i=1}^{G}2V(V+N_i)=2GV^2+2VN .
+\]
+For $G=V$, the sweep costs $O(V^3+NV)$. Recompute probabilities whenever the trial scores change.
+\checknote{WHY THE IMPROVEMENT MATTERS}{Grouping cuts 288 softmax calls to 72. Sharing within each trial cuts 72 to 32. These counts exclude the baseline.}
+
+\lesson{30}{07 / Analytical derivatives}{One prediction, all its slopes}
+For a $\to$ n, the target is $t=\mathrm{n}$. During the forward pass save $E_j=e^{z_j}$, their sum $D$ and the probabilities $p_j=E_j/D$. All four derivatives use the same value $-1/p_t$ from the negative log.
+\topic{Follow the chain rule}
+\[
+ \frac{\partial L}{\partial z_j}=
+ \underbrace{\frac{-1}{p_t}}_{\text{shared}}
+ \times
+ \begin{cases}
+ \dfrac{E_tD-E_t^2}{D^2} & j=t,\\[7pt]
+ \dfrac{-E_tE_j}{D^2} & j\ne t.
+ \end{cases}
+\]
+Each derivative uses a few lookups and arithmetic operations. There is no second softmax. Doing constant work $V$ times costs $O(V)$.
+\topic{Simplify before writing the code}
+Substitute $p_t=E_t/D$. For an incorrect token the two negatives cancel. For the correct token the numerator also changes.
+\[
+\begin{aligned}
+ j\ne t:\quad &\frac{D}{E_t}\frac{E_t E_j}{D^2}=\frac{E_j}{D}=p_j,\\[6pt]
+ j=t:\quad &-\frac{D}{E_t}\frac{E_t(D-E_t)}{D^2}=p_t-1.
+\end{aligned}
+\]
+This is $p-y$ when $y$ is the one-hot target. We can subtract one at the target index directly. For a $\to$ n the result is $(0.25,-0.75,0.25,0.25)$.
+{\small\begin{verbatim}
+gradient = zeros_like(weights)
+for row, target in pairs:
+    p = softmax(weights[row])
+    gradient[row] += p
+    gradient[row, target] -= 1
+gradient /= len(pairs)
+weights -= learning_rate * gradient
+\end{verbatim}}
+The mean loss requires the mean gradient. Keep weights fixed while accumulating the nine contributions. The END column of the a row collects $-1$, giving $-1/9$ after division.
+\checknote{WHY THE SAME BIG O?}{The shortcut removes arithmetic per score. Adding a length-$V$ row still takes $O(V)$. Initialising, averaging and updating the dense table takes $O(V^2)$ altogether. One batch step costs $O(NV+V^2)$.}
+
+\lesson{31}{07 / Comparison}{What did calculus save us?}
+One coordinate sweep tries both directions for every weight. One full-batch gradient step evaluates all slopes at the same weights, then updates them together. These units of work need not produce the same improvement in loss.
+\topic{Time per sweep or full-batch step}
+\begin{dataTable}{lccc}
+Implementation & Time & Softmax calls & Exponentials\\\hline
+Full loss per trial & $O(NV^3)$ & 288 & 1,152\\
+Group by input & $O(NV^2)$ & 72 & 288\\
+Share softmax per trial & $O(V^3+NV)$ & 32 & 128\\
+Chain rule with cached values & $O(NV+V^2)$ & 9 & 36\\
+Simplified $p-y$ & $O(NV+V^2)$ & 9 & 36\\
+$p-y$, share by input row & $O(NV+V^2)$ & 4 & 16\\
+\end{dataTable}
+\topic{How to reproduce the counts}
+We use all four input rows. Each softmax evaluates four exponentials once and divides by their sum. Exclude initial baseline losses, numerical gradient checks and any extra reporting passes.
+\par Full loss per trial uses $16\times2\times9$ calls. Grouping uses $4\times2\times9$. Sharing per trial uses $16\times2$.
+\par Both derivative implementations use one call per example. The backward pass reuses the forward values.
+\par During batch training all four examples starting with a can share one probability row. Four distinct inputs require four calls. Adding a vector for every example still costs $O(NV)$.
+\topic{What about repeated targets?}
+For a, the group loss is $-\ln p_n-\ln p_v-2\ln p_{\rm END}$. Counts let us evaluate each distinct outcome once. With a dense count table built in $O(N+V^2)$, the summed gradient for a row is its size times its probability vector minus its count vector. Divide by $N$ for the mean. This gives $O(V^2)$ per subsequent gradient step for this table model.
+\checknote{READ THE TABLE CAREFULLY}{Exponentiation counts illustrate one operation, not a measured speedup. The bounds describe these specific algorithms. A different implementation, such as exponentiating log probabilities a second time, changes the exact counts.}
