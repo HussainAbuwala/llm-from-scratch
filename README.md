@@ -91,7 +91,7 @@ Episode 03B is recorded, with a NumPy coding companion and upload package.
 
 ## Episode 04 — Gradients by hand
 
-[Theory, interactive examples and coding guide](episodes/04_gradients/README.md) · [Study PDF](episodes/04_gradients/episode_04.pdf) · [NumPy notebook](episodes/04_gradients/episode_04.ipynb)
+[Theory and coding guide](episodes/04_gradients/README.md) · [Study PDF](episodes/04_gradients/episode_04.pdf) · [NumPy notebook](episodes/04_gradients/episode_04.ipynb)
 
 ## Repository map
 

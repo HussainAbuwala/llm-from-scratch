@@ -2,7 +2,6 @@
 
 Edit main.tex for the chapter and notes.sty for shared formatting.
 Keep figures/ beside both files. The figures are vector PDFs.
-Use template.tex as a starting point for another episode.
 
 Build from this directory with Tectonic using `tectonic main.tex`
 or run `xelatex main.tex` twice with a TeX Live installation.
