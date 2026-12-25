@@ -100,17 +100,19 @@ Compare each MLP with counts at the same length. Then ask whether the five-chara
 
 ### Episode 9. When the clue moves
 
-**9a. Test fixed slots.** A concatenated MLP has separate input weights for each offset. It can learn the same rule at several offsets, but the architecture does not tie those weights together. Shuffle records [(A, 7), (B, 3), (C, 9)] and query (B, ?). Each record is one vector. Test a full-window MLP on new pairings and positions. Keep its accuracy as the baseline.
+**9a. Test fixed slots.** A concatenated MLP has separate input weights for each offset. It can learn the same rule at several offsets, but the architecture does not tie those weights together. Shuffle records [(A, 7), (B, 3), (C, 9)] and ask for the number paired with B. Each record is one vector. Test a full-window MLP on new pairings and positions. Save the data split and the MLP’s accuracy overall and by position of the matching record for 10d.
 
 ### Episode 10. Self-attention from scratch
 
-**10a. Predict all prefixes together.** Feed [START, a, n] with targets [a, n, END]. The second input already reveals the first target. Show why unrestricted mixing leaks answers. Trace batch, time and vocabulary axes from inputs (B, T) to logits (B, T, V). Multiply queries shaped (B, T, d) by transposed keys shaped (B, d, T) to get (B, T, T).
+**10a. Predict all prefixes together.** Feed [START, a, n] with targets [a, n, END]. The second input already reveals the first target. Show why unrestricted mixing leaks answers. Trace the shapes from input IDs (B, T) to scores (B, T, V). Each of B sequences makes a prediction at each of T positions over V possible outcomes.
 
-**10b. Look back safely.** Turn [2, 4, 9] into prefix means [2, 3, 5] using lower-triangular weights. Change the final input and verify earlier outputs stay fixed. Apply that test to every later decoder.
+**10b. Look back safely.** Turn [2, 4, 9] into prefix means [2, 3, 5]. Draw a table with one row per prediction position and one column per input position. Give equal weight to the current and earlier inputs and zero weight to future inputs. This causal mask leaves a lower-triangular pattern. Stack one table per sequence to get (B, T, T). Change the final input and verify earlier outputs stay fixed. Apply that test to every later decoder.
 
 **10c. Choose what to read.** Uniform averaging ignores the query. Use hand-set matching scores and softmax to retrieve a value from Episode 9. The query specifies what to find, the key identifies a record and the value supplies its answer.
 
-**10d. Learn one head.** Replace hand-set projections with shared query, key and value matrices. Under independent, zero-mean, unit-variance components, a width-d dot product has variance d. Compare softmax concentration with and without division by √d.
+**10d. Learn one head.** Learn shared projections for queries, keys and values. To fill the table from 10b with match scores, multiply queries shaped (B, T, d) by transposed keys shaped (B, d, T). The result has shape (B, T, T), with one dot product per pair of positions. Here d is the number of features in each query and key. Under independent, zero-mean, unit-variance components, each dot product has variance d. Compare softmax concentration with and without division by √d.
+
+**Did attention help when the clue moved?** Train the head on the same paired records as the MLP in 9a. Evaluate both on the same held-out examples. Compare retrieval accuracy overall and by position of the matching record. Show where either model still makes mistakes.
 
 **10e. Represent order.** At the final question mark, one token-only attention layer sees the same collection in “A B ?” and “B A ?”. Ask for the first symbol. Test before and after adding position embeddings. Causality limits access. Positions identify order.
 
