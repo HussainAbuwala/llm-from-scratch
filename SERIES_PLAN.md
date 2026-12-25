@@ -1,106 +1,159 @@
-# Series Plan: Building an LLM From Scratch
+# Building an LLM from scratch
 
-Status: Working plan · decided 2026-08-17
+This is the **single source of truth** for the 14 episodes, their scope and learning checkpoints.
+Episodes 1–4 are complete. Continue with [Episode 5](#episode-5-autograd-from-scratch).
+The 27 checkpoints in Episodes 5–14 are places to pause within lessons. Several can share a notebook.
 
-This is the single source of truth for scope. The roadmap canvas
-(`canvas/series_intro.excalidraw`, scene 05) is generated to match it — if the
-plan changes, change it here and regenerate.
+## Goal and scope
 
-## Endpoint
+Build a small decoder-only Transformer from scratch, train it on a laptop and generate text.
+First compare the models on names and save a working name generator in Episode 12.
+Then move to longer text. Instruction tuning, preference training, compression and production serving
+are outside this series.
 
-The series ends with a **small decoder-only Transformer, written by us, trained
-on a laptop, generating text**. Approximately 14 episodes.
+## How to work through an episode
 
-Post-training (instruction tuning, LoRA, RLHF/DPO) and inference engineering
-(KV cache, quantisation, serving) are explicitly **out of scope**. They are
-named on camera as "not in this series" so the promise stays keepable. If the
-series works, they become a second series rather than an ever-growing first one.
+1. Show the limitation of the current approach. Predict what will happen before running the experiment.
+2. Introduce each mathematical idea when the example needs it. Work through the smallest useful case by hand.
+3. Implement it, check the result and investigate one plausible failure. Change one thing at a time where practical.
+4. Record the result and why it matters. A runnable example, a correctness check and a short note complete a checkpoint.
 
-## Code stack progression
+Videos and presenter canvases are optional. When recording, reuse the character cards, count tables,
+probability bars and surprise chart. Match the hand calculation to the code output.
+For publication, follow the [research standard](RESEARCH_STANDARD.md) and verify the code and tests
+from a clean checkout.
 
-| Episodes | Stack | Reason |
-|---|---|---|
-| 1–2 | Pure Python: dicts, lists, loops | Nothing between the viewer and the arithmetic |
-| 3–4 | NumPy | Score arrays, indexing, and numerical computation |
-| 5 | Pure Python again | An autograd engine has to be hand-built to be believed |
-| 6–14 | PyTorch | Introduced once the viewer already knows what it is doing for them |
+Use mean negative log likelihood (NLL) throughout. Report the dataset, split, tokenizer, boundaries
+and denominator with each loss. Compare nats per prediction only under matching conventions.
+Use bits per byte across tokenizers on the same text. Make decisions on validation data before final testing.
 
-PyTorch arrives as *relief* in episode 6, after the viewer has hand-written the
-thing PyTorch replaces. That ordering is the pedagogical point, not an
-implementation detail.
+## Completed episodes
 
-## Episode list
+### Episode 1. The smallest language model
 
-Each episode ships as **two videos**: a theory video (canvas, worked by hand)
-and a build video (editor, tests, real output).
+Use [pure Python](episodes/01_names/README.md) to count adjacent letters, turn counts into probabilities
+and sample names. Introduce boundaries, logarithms, held-out loss, baselines and add-k smoothing.
 
-### Part 1 · Count — pure Python
+### Episode 2. Trigrams & the sparsity wall
 
-| # | Episode | Core content | New maths |
-|---|---|---|---|
-| 01 | The smallest language model | Char bigram by counting; boundaries; NLL; baselines; sampling; add-k smoothing | Probability, conditional probability, logs |
-| 02 | Trigrams and the sparsity wall | Longer count-based context; combinatorial blow-up; why counting ends here | Counting/combinatorics |
+[Lengthen the context](episodes/02_trigrams/README.md) and measure how quickly the number of possible
+contexts grows. More history eventually hurts this smoothed count model on validation data.
+The [counting-to-learning bridge](episodes/02_bridge/README.md) explains why we try adjustable weights.
+Backoff and interpolation remain alternatives outside this comparison.
 
-### Bridge video · Counting to learning
+### Episode 3. From counts to weights
 
-A standalone orientation follows Episode 02B, before Episode 03A.
-Clarity takes priority over runtime; the original 3–5 minute target is no longer a cap.
-See [the recording package](episodes/02_bridge/README.md). This is an additional
-bridge, not a new numbered technical episode or a theory/build pair. It explains
-why we started with counts, what the add-k experiment established, and why we
-now learn adjustable parameters. Backoff/interpolation remain valid approaches;
-our experiment did not compare them. Learned bigram weights in Episode 03 are
-a training-mechanism lesson; richer shared representations arrive in Episode 07.
+[Use NumPy](episodes/03_weights/README.md) to select a row of scores, turn it into probabilities with
+softmax and score the actual next letter. Hand changes can improve the loss or overshoot.
+Keep one-hot input notation optional until matrix multiplication has a practical use.
 
-### Part 2 · Learn — NumPy, then PyTorch
+### Episode 4. Gradients by hand
 
-| # | Episode | Core content | New maths |
-|---|---|---|---|
-| 03 | From counts to weights | Direct score-row lookup, logits, motivated softmax, NLL; same bigram task | Exponentials, softmax, cross-entropy |
-| 04 | Gradients, by hand | Derivatives from first principles; chain rule; gradient descent on a two-parameter toy | Derivatives, chain rule |
-| 05 | Autograd from scratch | A scalar `Value` class; forward graph; backward pass; verify against numeric gradients | Computational graphs |
-| 06 | Enter PyTorch | Tensors, `.backward()`, optimisers; rebuild episode 3 in ~20 lines; verify the same objective on the same data | — |
-| 07 | Embeddings and the MLP model | Bengio 2003; a context window of several characters; hidden layer; learned representations | Embedding as lookup, vectors, matrix multiplication, non-linearity |
-| 08 | Making training actually work | Initialisation, normalisation, learning-rate finding, train/val curves, overfitting | Variance intuition |
+[Use the chain rule](episodes/04_gradients/README.md) to differentiate the mean loss on nine predictions
+from `anna` and `ava`. Accumulate repeated inputs, verify all 16 derivatives numerically and train the table.
+How can we automate that calculation when the model changes?
 
-Episode 03 uses direct row lookup; one-hot encoding and its equivalent matrix
-multiplication are optional reference material. Episode 07 motivates matrix
-multiplication through combining learned features. Target one-hot notation is
-also deferred; Episode 03 scores the actual target probability directly.
+## Learning and training
 
-### Part 3 · Attend — PyTorch
+### Episode 5. Autograd from scratch
 
-| # | Episode | Core content | New maths |
-|---|---|---|---|
-| 09 | Why fixed context breaks | Fixed windows waste capacity; the need to look back selectively | — |
-| 10 | Self-attention from scratch | Queries, keys, values; scaled dot product; causal masking; one head by hand | Dot product as similarity |
-| 11 | Multi-head attention and the block | Several heads; residual connections; layer norm; feed-forward | — |
-| 12 | Build the GPT | Full decoder-only stack; positional embeddings; parameter count | — |
-| 13 | Tokenization for real | Bytes, BPE, merges; why "strawberry" is hard; retrain with a real tokenizer | — |
-| 14 | Train it. Make it talk. | Training at laptop scale; checkpoints; temperature, top-k, top-p; final held-out evaluation | — |
+**5a. Why do gradients add, and why does order matter?** Set a = 2, b = 3, c = a × b and y = c² + c. Trace the two uses of c in the square and the direct addition. Together they give dy/dc = 6 + 6 + 1 = 13 and dy/da = 39. If only the direct contribution reaches a, the result is 3. Accumulate all contributions before propagating through c once.
 
-## Continuity devices
+**5b. Build scalar autograd.** In pure Python, implement a `Value` object with addition, multiplication, exp and log. Traverse the graph in reverse topological order. For four zero logits and target n in [a, n, v, END], compute log(sum(exp(scores))) minus the target score. Verify [0.25, −0.75, 0.25, 0.25] against Episode 4 and finite differences. Stop at scalars.
 
-Three things recur deliberately across episodes so the series feels like one
-build rather than fourteen tutorials:
+### Episode 6. PyTorch and mini-batches
 
-1. **The same objective.** Average NLL remains the training and evaluation
-   objective. Compare raw nats per token only when the dataset, tokenizer,
-   boundary rules, and denominator are the same. When tokenization changes,
-   also report a tokenizer-independent unit such as bits per character or bits
-   per byte; raw per-token losses are no longer directly comparable.
-2. **The same canvas language.** Character cards, probability bars, count
-   matrices, and the surprise chart are reused and evolved, not redrawn.
-3. **The same honesty rule.** The hand-worked number in the theory video and the
-   printed number in the build video must match on screen.
+**6a. PyTorch parity.** Switch to PyTorch for Episodes 6–14. Use `.backward()` on the nine predictions from anna and ava. Predict the shapes of the selected score rows, normalize across outcomes and average over targets. Clear gradients between steps. Match all 16 NumPy gradients and the first loss update from 1.386294 to 1.313649 at a learning rate of 0.9.
 
-## Definition of done for an episode
+**6b. All names.** Keep the bigram architecture and scale to 169,134 training targets. Sample prediction positions uniformly. At fixed weights compare a full gradient with the average of several mini-batch gradients. Study sampling noise by changing batch size. The smoothed count model is a reference. A learned unsmoothed model need not match its validation loss exactly.
 
-- Theory document exists and follows `RESEARCH_STANDARD.md`.
-- Canvas generated and proofread.
-- Code runs from a clean checkout, with tests that would fail if the concept
-  were implemented wrongly.
-- At least one honest failure is shown.
-- The episode's loss is reported with its dataset, split, tokenizer, boundary
-  rules, and denominator. Put it beside a previous loss only when those
-  conventions match.
+### Episode 7. Embeddings and the MLP
+
+**7a. One score.** Hand-pick character features such as “is a vowel”. Multiply each feature by its weight and sum. Change one weight and observe how all characters with that feature are affected. That shared effect motivates the dot product.
+
+**7b. Many scores.** Stack weight vectors into columns. Check XW + b against a loop, then derive one weight gradient by summing contributions across two examples. Verify the matrix result XᵀG against PyTorch, where G is the gradient of loss with respect to scores. Defer general Jacobian theory.
+
+**7c. Learn the features.** Replace hand-picked features with a trainable embedding table. Concatenate vectors for several positions. Show that an update to the vector for “a” affects both “an” and “av”, while their full inputs remain different.
+
+**7d. Learn interactions.** Collapse two affine layers into one. Show why one line cannot separate the four XOR points. Introduce a nonlinear activation, work out its derivative and fit the four cases before returning to names.
+
+**7e. Test the MLP.** Train a three-character and a five-character multilayer perceptron using the same split, vocabulary, START padding and scored END targets as Episode 2. Report mean negative log likelihood in nats per prediction across several seeds. Use the full validation set and break it down by context frequency in training.
+
+#### Does sharing help on rare contexts?
+
+The [Episode 2 count baseline](episodes/02_trigrams/README.md) uses add-0.1 smoothing at both lengths. These figures were recalculated from the bundled names, using 21,141 validation predictions. Rare means fewer than ten training occurrences, including zero.
+
+- **Three characters.** Overall loss 2.1269. Rare-context loss 2.4203 across 1,495 predictions, including 176 with unseen contexts.
+- **Five characters.** Overall loss 2.3864. Rare-context loss 2.5607 across 8,439 predictions, including 2,746 with unseen contexts.
+
+Compare each MLP with counts at the same length. Then ask whether the five-character MLP beats the strongest count baseline overall. Report unseen, seen 1–9 times and seen at least 10 times separately. The rare subsets differ across lengths. A win over the five-character table alone does not establish a win over the best count model.
+
+### Episode 8. Diagnosing training
+
+**8a. Find the failure.** Fit one tiny batch. If that succeeds, sweep learning rates and compare training and validation curves. Distinguish poor optimization from overfitting before changing the model.
+
+**8b. Starting weights.** Plot activation and gradient scales across layers. For uncorrelated terms, variances add. Use that fact to predict how increasing the input width changes a sum’s scale. Test the prediction by varying initialization. Reuse this reasoning in attention.
+
+**8c. Better updates.** Demonstrate oscillation before momentum and uneven gradient scales before Adam. If weight growth or a validation gap warrants it, compare Adam with decoupled weight decay in AdamW. Give each optimizer a comparable learning-rate search and compute budget. Keep a change only if the evidence supports it.
+
+## Attention and the Transformer
+
+### Episode 9. When the clue moves
+
+**9a. Test fixed slots.** A concatenated MLP has separate input weights for each offset. It can learn the same rule at several offsets, but the architecture does not tie those weights together. Shuffle records [(A, 7), (B, 3), (C, 9)] and query (B, ?). Each record is one vector. Test a full-window MLP on new pairings and positions. Keep its accuracy as the baseline.
+
+### Episode 10. Self-attention from scratch
+
+**10a. Predict all prefixes together.** Feed [START, a, n] with targets [a, n, END]. The second input already reveals the first target. Show why unrestricted mixing leaks answers. Trace batch, time and vocabulary axes from inputs (B, T) to logits (B, T, V). Multiply queries shaped (B, T, d) by transposed keys shaped (B, d, T) to get (B, T, T).
+
+**10b. Look back safely.** Turn [2, 4, 9] into prefix means [2, 3, 5] using lower-triangular weights. Change the final input and verify earlier outputs stay fixed. Apply that test to every later decoder.
+
+**10c. Choose what to read.** Uniform averaging ignores the query. Use hand-set matching scores and softmax to retrieve a value from Episode 9. The query specifies what to find, the key identifies a record and the value supplies its answer.
+
+**10d. Learn one head.** Replace hand-set projections with shared query, key and value matrices. Under independent, zero-mean, unit-variance components, a width-d dot product has variance d. Compare softmax concentration with and without division by √d.
+
+**10e. Represent order.** At the final question mark, one token-only attention layer sees the same collection in “A B ?” and “B A ?”. Ask for the first symbol. Test before and after adding position embeddings. Causality limits access. Positions identify order.
+
+### Episode 11. The Transformer block
+
+**11a. Multiple heads.** Compare one head of width 64 with four of width 16. Trace splitting, concatenation and projection. Check whether distinct attention patterns help at fixed total width.
+
+**11b. Process each result.** Reuse the MLP at each position to transform the features that attention mixed. Verify that the same weights apply at every position.
+
+**11c. Residual paths.** Stack layers and compare gradient norms with and without x + sublayer(x). Trace the direct derivative through the addition.
+
+**11d. Layer normalization.** Normalize across features within each token. Inspect the mean, variance and effect of the numerical stabilizer before learned scale and bias. Compare one and two positioned blocks on separate tokens “A 7 B 3 C 9 B”. Measure whether depth helps bind neighboring tokens. Neither outcome is required.
+
+### Episode 12. GPT on names
+
+**12a. Assemble the decoder on names.** Keep the character vocabulary and data split. Shift the targets, right-pad variable-length batches and ignore padded targets in the loss. Count END once per name. Sum valid losses and divide by the number of valid targets. The validation count must still be 21,141. Compare padded batches with scoring one name at a time.
+
+Run the leakage test and overfit one batch. Compare counts, MLP and GPT on validation loss. Record context lengths, parameter counts and training budgets. Any model can win.
+
+**Name generator milestone.** Draw 100 unfiltered samples per model under the same sampling rules. Shuffle them and rate plausibility without seeing the model labels. Report the fractions that are distinct and absent from training, plus unfinished samples. Save the best generator with random and prefix-based generation, such as completing “hus”.
+
+**Optional architecture comparison.** Hide a middle token and allow attention on both sides to illustrate an encoder. Sketch how a decoder reads a separate encoder’s outputs. Only the decoder needs a full build.
+
+## Text and generation
+
+### Episode 13. From characters to BPE
+
+**13a. Establish a text baseline.** Choose licensed running text and split by document before fitting anything. Keep character tokenization while adapting the loader to contiguous blocks. Record which targets each block scores so validation neither skips nor double-counts positions. Establish a fresh baseline on the new corpus.
+
+**13b. Test byte pair encoding.** A simple attention head forms T × T scores. Shorter sequences reduce that cost, while a larger vocabulary expands the output layer. Merge one frequent byte pair by hand, train the tokenizer on training text only and test UTF-8 round trips. Retrain and compare on identical held-out bytes with consistent boundary rules.
+
+Report bits per byte as total negative log likelihood in nats divided by ln 2 and then by the source byte count. Record the compute budget and effective context in bytes. Raw loss per token is not comparable when token boundaries change.
+
+### Episode 14. Train, resume and generate
+
+**14a. Run within a laptop budget.** Measure memory, throughput and validation loss on a short trial. Save model, optimizer, any scheduler, random state and data position. Under deterministic settings compare the next update after resuming with an uninterrupted run.
+
+**14b. Separate sampling from evaluation.** Freeze model choices before final testing. Hold prompts and weights fixed while comparing greedy decoding, temperature, top-k and top-p. Explain why samples can change while the original model’s test loss stays fixed.
+
+**Done.** Ship a checkpoint with its tokenizer, a reproducible generation command, the held-out score with its denominator and one explained failure. End the course here.
+
+## Maintaining the roadmap
+
+Edit this file first. Scene 05 reads the episode headings directly. After a roadmap change,
+review the surrounding examples and run `python3 canvas/build_series_intro.py` to regenerate
+the [intro canvas](canvas/series_intro.excalidraw).

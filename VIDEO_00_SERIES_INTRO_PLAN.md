@@ -52,7 +52,7 @@ whole staircase so the scope reads instantly.
 | 1:40–2:30 | 03 · Using vs understanding | Two panels | Name the gap. Admit you're learning. State the format. |
 | 2:30–3:30 | 04 · The arc | Four rising steps | Four moves, each because the last one hit a wall. The scope in one picture. |
 | 3:30–4:45 | 05 · The episodes | Three columns, 14 chips | Concrete list. Say plainly where it ends and what is not included. |
-| 4:45–5:40 | 06 · Theory + code | Two panels | Every concept ships twice. State the on-camera honesty rule. |
+| 4:45–5:40 | 06 · Theory + code | Two panels | Check the hand calculation against the code. |
 | 5:40–6:30 | 07 · The maths | Timeline strip | Kill the maths objection. No prerequisite course. |
 | 6:30–7:20 | 08 · Honest terms | Three panels | What you need; what you don't; what is not promised. |
 | 7:20–7:50 | 09 · What you get | Four artefact cards | Everything is free and in the description. How to follow along. |
@@ -114,11 +114,8 @@ determine whether people trust the series:
 
 ### Scene 06 — theory + code
 
-Explain the two-video format: theory video is this canvas and a worked example;
-build video is an empty file and a terminal. Then the rule:
-
-> The number I work out by hand and the number the code prints have to match, on
-> screen. If they don't, that's the video.
+Work through one example by hand and compare it with the code. Show how
+to investigate a mismatch. Recordings are optional at each milestone.
 
 ### Scene 07 — the maths
 
@@ -165,7 +162,7 @@ Series plan, theory docs, code, and the Excalidraw canvas from this video:
 01:40  Using vs understanding
 02:30  The four moves
 03:30  All 14 episodes
-04:45  Theory video + build video
+04:45  Worked example and code
 05:40  The maths, just in time
 06:30  What you need (and what I'm not promising)
 07:20  What you get

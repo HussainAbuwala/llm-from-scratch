@@ -4,6 +4,8 @@ This repository follows a language model from count tables to a small
 decoder-only Transformer. Each concept is introduced with the smallest example
 that can be inspected by hand, then implemented on a larger dataset.
 
+[Series plan and learning checkpoints](SERIES_PLAN.md)
+
 ## Episode 01 — The smallest language model
 
 Episode 01 builds a character bigram model from the training names `anna` and
@@ -99,7 +101,6 @@ Episode 03B is recorded, with a NumPy coding companion and upload package.
 - `canvas/` — Excalidraw files, generators, and presenter notes
 - `youtube/` — titles, descriptions, chapters, and thumbnail assets
 - `EPISODE_01_THEORY.md` — detailed development reference
-- `SERIES_PLAN.md` — scope and sequence for the full series
 
 See [RESEARCH_STANDARD.md](RESEARCH_STANDARD.md) for the evidence and citation
 policy used throughout the series.

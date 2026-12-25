@@ -2,6 +2,8 @@
 """Canvas for Video 0: the series introduction."""
 
 import os
+from pathlib import Path
+import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -70,7 +72,7 @@ sc.add(box(80, 660, 480, 140, "I am learning this too.", 32, HAND,
            bg=BG_YELLOW))
 sc.add(text(620, 672,
             "So you'll see me get things wrong,\ncheck the papers, and fix them"
-            "\non camera. That's the format.", 24, HAND, VIOLET))
+            "\nin the worked examples.", 24, HAND, VIOLET))
 
 # ------------------------------------------------------------------- 04 arc
 sc = cv.scene("04 · The arc")
@@ -98,28 +100,16 @@ sc.add(text(1010, 700, "a small GPT,\ntrained on a laptop,\nthat we wrote",
 # ------------------------------------------------------------- 05 the episodes
 sc = cv.scene("05 · The episodes")
 sc.heading("Fourteen episodes.",
-           "Each one is a theory video and a build video. Titles may shift; the order won't.")
+           "Work through one question at a time. Check each answer in code.")
+plan = (Path(__file__).resolve().parents[1] / "SERIES_PLAN.md").read_text(encoding="utf-8")
+episodes = re.findall(r"^### Episode (\d+)\. (.+)$", plan, re.MULTILINE)
+if [int(number) for number, _ in episodes] != list(range(1, 15)):
+    raise ValueError("Expected headings '### Episode 1. Title' through Episode 14 in SERIES_PLAN.md")
+titles = [title for _, title in episodes]
 parts = [
-    ("PART 1 · COUNT", "pure Python", BG_BLUE, 1, [
-        "The smallest language model",
-        "Trigrams & the sparsity wall",
-    ]),
-    ("PART 2 · LEARN", "NumPy → PyTorch", BG_GREEN, 3, [
-        "From counts to weights",
-        "Gradients, by hand",
-        "Autograd from scratch",
-        "Enter PyTorch",
-        "Embeddings & the MLP model",
-        "Making training actually work",
-    ]),
-    ("PART 3 · ATTEND", "PyTorch", BG_VIOLET, 9, [
-        "Why fixed context breaks",
-        "Self-attention from scratch",
-        "Multi-head & the block",
-        "Build the GPT",
-        "Tokenization for real (BPE)",
-        "Train it. Make it talk.",
-    ]),
+    ("PART 1 · COUNT", "pure Python", BG_BLUE, 1, titles[:2]),
+    ("PART 2 · LEARN", "NumPy → Python → PyTorch", BG_GREEN, 3, titles[2:8]),
+    ("PART 3 · ATTEND", "PyTorch", BG_VIOLET, 9, titles[8:]),
 ]
 for col, (title, stack, colour, start, eps) in enumerate(parts):
     x = 70 + col * 500
@@ -136,10 +126,10 @@ sc.add(text(70, 830, "Ends with a working model. Not a frontier model — a real
 
 # --------------------------------------------------------- 06 theory + code
 sc = cv.scene("06 · Theory + code")
-sc.heading("Every concept ships twice.",
+sc.heading("Work it out, then test it.",
            "If I can't code it, I didn't understand it.")
-sc.panel(90, 220, 620, 420, "① THEORY VIDEO", [
-    "This canvas.",
+sc.panel(90, 220, 620, 420, "① BY HAND", [
+    "Start with a problem.",
     "One example, worked by hand.",
     "Every symbol defined before use.",
     "Where the idea came from",
@@ -147,7 +137,7 @@ sc.panel(90, 220, 620, 420, "① THEORY VIDEO", [
     "",
     "Question answered: WHY.",
 ], bg=BG_BLUE)
-sc.panel(890, 220, 620, 420, "② BUILD VIDEO", [
+sc.panel(890, 220, 620, 420, "② IN CODE", [
     "An empty file.",
     "The same example, in code.",
     "Tests that would catch me lying.",
@@ -160,7 +150,7 @@ sc.add(arrow(720, 430, 880, 430, sw=3))
 sc.add(box(430, 700, 740, 120, bg=BG_YELLOW))
 sc.add(text(460, 726,
             "The hand-worked number and the printed number\nmust match. "
-            "On camera. Every time.", 26, HAND))
+            "If they differ, investigate.", 26, HAND))
 
 # ------------------------------------------------------------------- 07 math
 sc = cv.scene("07 · The maths")
@@ -169,11 +159,11 @@ sc.heading("The maths arrives when it's needed. Not before.",
 maths = [
     ("Ep 1", "fractions, probability", BG_BLUE),
     ("Ep 1", "logarithms", BG_BLUE),
-    ("Ep 3", "scores, softmax, loss", BG_GREEN),
+    ("Ep 2", "counting contexts", BG_GREEN),
     ("Ep 3", "softmax, cross-entropy", BG_GREEN),
     ("Ep 4", "derivatives, chain rule", BG_GREEN),
-    ("Ep 5", "gradient descent", BG_GREEN),
-    ("Ep 10", "dot product = similarity", BG_VIOLET),
+    ("Ep 7", "dot products, matrices", BG_GREEN),
+    ("Ep 10", "scaled scores", BG_VIOLET),
 ]
 sc.add(line([(120, 300), (1480, 300)], stroke=GRAY, sw=3))
 for i, (ep, topic, colour) in enumerate(maths):
@@ -195,8 +185,8 @@ sc.heading("What you need, and what I'm not promising.")
 sc.panel(80, 210, 680, 300, "YOU NEED", [
     "Python you'd call 'okay'  (loops, dicts, functions)",
     "Arithmetic. Genuinely, that's the floor.",
-    "A laptop. No GPU until episode 12,",
-    "     and free Colab covers that.",
+    "A laptop for small experiments.",
+    "",
     "Patience for one hand-worked example",
     "     per episode.",
 ], bg=BG_GREEN, size=21)
@@ -219,9 +209,9 @@ sc = cv.scene("09 · What you get")
 sc.heading("Every episode leaves something behind.",
            "Free, in the description, no signup.")
 items = [
-    ("THEORY.md", "the written chapter, with\nsources and a glossary", BG_BLUE),
+    ("notes", "the problem and the\nworked example", BG_BLUE),
     ("code + tests", "runnable, commented,\nsmall on purpose", BG_GREEN),
-    ("this canvas", "the actual Excalidraw file\nfrom the video", BG_VIOLET),
+    ("results", "what worked and\nwhat failed", BG_VIOLET),
     ("checkpoints", "questions to answer if you\nthink you followed it", BG_YELLOW),
 ]
 for i, (name, desc, colour) in enumerate(items):
@@ -232,10 +222,10 @@ for i, (name, desc, colour) in enumerate(items):
 sc.add(box(80, 570, 1440, 230, bg=BG_NONE, dash="dashed"))
 sc.add(text(110, 600, "How to follow along", 30, HAND))
 sc.add(text(110, 655,
-            "1.  Watch the theory video. Don't touch a keyboard.\n"
-            "2.  Watch the build video with the editor open.\n"
+            "1.  Work through the example by hand.\n"
+            "2.  Run the code and compare the results.\n"
             "3.  Answer the checkpoint questions from memory. If one of them stalls you,\n"
-            "     that's the bit to rewatch — not the whole episode.", 22, HAND))
+            "     revisit that example and try again.", 22, HAND))
 
 # ------------------------------------------------------------------- 10 next
 sc = cv.scene("10 · Next")
