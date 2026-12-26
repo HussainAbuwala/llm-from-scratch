@@ -95,6 +95,12 @@ Episode 03B is recorded, with a NumPy coding companion and upload package.
 
 [Theory and coding guide](episodes/04_gradients/README.md) · [Study PDF](episodes/04_gradients/episode_04.pdf) · [NumPy notebook](episodes/04_gradients/episode_04.ipynb)
 
+## Episode 05 — Autograd from scratch
+
+Build a scalar reverse-mode engine in pure Python. Check its gradients numerically and repeat Episode 04’s training run using a single `loss.backward()` per update.
+
+[Theory and coding guide](episodes/05_autograd/README.md) · [Study PDF](episodes/05_autograd/episode_05.pdf) · [Executed notebook](episodes/05_autograd/episode_05.ipynb) · [Python lesson](episodes/05_autograd/lesson.py)
+
 ## Repository map
 
 - `docs/` — audience handouts and reproducible PDF sources

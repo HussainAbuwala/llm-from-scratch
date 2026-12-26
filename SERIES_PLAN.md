@@ -1,8 +1,8 @@
 # Building an LLM from scratch
 
 This is the **single source of truth** for the 14 episodes, their scope and learning checkpoints.
-Episodes 1–4 are complete. Continue with [Episode 5](#episode-5-autograd-from-scratch).
-The 27 checkpoints in Episodes 5–14 are places to pause within lessons. Several can share a notebook.
+Episodes 1–5 are complete. Continue with [Episode 6](#episode-6-pytorch-and-mini-batches).
+The 25 checkpoints in Episodes 6–14 are places to pause within lessons. Several can share a notebook.
 
 ## Goal and scope
 
@@ -53,13 +53,15 @@ Keep one-hot input notation optional until matrix multiplication has a practical
 from `anna` and `ava`. Accumulate repeated inputs, verify all 16 derivatives numerically and train the table.
 How can we automate that calculation when the model changes?
 
-## Learning and training
-
 ### Episode 5. Autograd from scratch
+
+[Build a pure Python engine](episodes/05_autograd/README.md) and reproduce Episode 4’s training results on all nine predictions.
 
 **5a. Why do gradients add, and why does order matter?** Set a = 2, b = 3, c = a × b and y = c² + c. Trace the two uses of c in the square and the direct addition. Together they give dy/dc = 6 + 6 + 1 = 13 and dy/da = 39. If only the direct contribution reaches a, the result is 3. Accumulate all contributions before propagating through c once.
 
 **5b. Build scalar autograd.** In pure Python, implement a `Value` object with addition, multiplication, exp and log. Traverse the graph in reverse topological order. For four zero logits and target n in [a, n, v, END], compute log(sum(exp(scores))) minus the target score. Verify [0.25, −0.75, 0.25, 0.25] against Episode 4 and finite differences. Stop at scalars.
+
+## Learning and training
 
 ### Episode 6. PyTorch and mini-batches
 
