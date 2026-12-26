@@ -6,6 +6,8 @@ that can be inspected by hand, then implemented on a larger dataset.
 
 [Series plan and learning checkpoints](SERIES_PLAN.md)
 
+Starting with Episode 6, the [independent review workflow](REVIEW_WORKFLOW.md) covers lesson preparation and final verification before each episode commit.
+
 ## Episode 01 — The smallest language model
 
 Episode 01 builds a character bigram model from the training names `anna` and
