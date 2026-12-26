@@ -11,10 +11,7 @@
 python3 docs/build_episode_02_pdfs.py
 ```
 
-These PDFs are designed for the YouTube description. The original editable
-canvas is `canvas/episode_02_trigrams.excalidraw`; the offline HTML reader is
-`canvas/episode_02_theory.html`. Download HTML and open it locally; a GitHub
-blob link displays the source, not a hosted slide viewer.
+The [editable theory diagrams](../canvas/episode_02_trigrams.excalidraw) are the source for the canvas PDF.
 
 ## Episode 01
 

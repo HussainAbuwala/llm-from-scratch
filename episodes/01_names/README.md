@@ -2,10 +2,8 @@
 
 Open **[episode_01.ipynb](episode_01.ipynb)** in VS Code. This is the main teaching
 artifact, with explanations, code, executed outputs, and four charts.
-For a read-only walkthrough, open [episode_01.html](episode_01.html) in a browser.
 Start with the short [code companion guide](CODE_GUIDE.md) for setup, function
-explanations, and common questions. The [presenter guide](PRESENTER_GUIDE.md)
-contains the longer narration notes.
+explanations, and common questions.
 
 ## Setup
 
@@ -21,10 +19,6 @@ In VS Code, use its Python and Jupyter extensions, open the notebook, and select
 The notebook supports a working directory of either the repository root or
 `episodes/01_names`. It uses the bundled dataset and does not download anything.
 
-For recording, copy the notebook to `episode_01.RECORDING.ipynb` **in the same
-folder**, restart its kernel, and clear its outputs. Keep the completed notebook
-available as a checkpoint. The recording copy is ignored by Git.
-
 The model uses standard-library Python only. Matplotlib and its dependencies
 (including NumPy internally) support charts; there is no NumPy model code or
 PyTorch dependency. Jupyter executes and displays cells.
@@ -34,7 +28,6 @@ PyTorch dependency. Jupyter executes and displays cells.
 | File | Purpose |
 |---|---|
 | `episode_01.ipynb` | Main presentation and viewer download |
-| `episode_01.html` | Executed browser-readable copy |
 | `lesson.py` | Editable source, using `# %%` notebook cell markers |
 | `visuals.py` | Chart formatting and table printing; no model logic |
 | `build_notebook.py` | Generate notebook; optionally execute and export HTML |
@@ -42,7 +35,6 @@ PyTorch dependency. Jupyter executes and displays cells.
 | `test_lesson.py` | Tests of the exact functions taught in the lesson |
 | `data/` | Bundled names, checksum, attribution, and upstream license |
 | `outputs/` | Four chart PNGs and the actual experiment's `results.json` |
-| `PRESENTER_GUIDE.md` | Explanations, verified numbers, and recording checkpoints |
 | `CODE_GUIDE.md` | Short viewer companion and troubleshooting |
 
 For maintained changes, edit `lesson.py`, then regenerate. Direct notebook edits

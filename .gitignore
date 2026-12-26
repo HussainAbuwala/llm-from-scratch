@@ -16,3 +16,6 @@ youtube/thumbnails/*_guide.png
 # Personal photos and anything derived from them. This repo is public; the
 # source photo and the cartoon cutout stay local.
 youtube/assets/
+
+# Notebook builders export local HTML reading copies.
+episodes/*/episode_*.html

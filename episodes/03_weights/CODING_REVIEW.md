@@ -73,5 +73,4 @@ the recording, which closes after the weight comparison.
 
 A temporary copy executed successfully in a fresh kernel. All 16 remaining
 theory/coding checks passed; the removed real-data extension's integration test
-was removed with that lesson section. See ../../youtube/EPISODE_03B_RELEASE.md
-for video verification, assets, and notebook preservation hash.
+was removed with that lesson section.

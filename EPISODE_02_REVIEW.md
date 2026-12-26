@@ -7,10 +7,6 @@ offline theory reader, presenter narration, and theory/coding separation.
 
 - [Theory reference](EPISODE_02_THEORY.md)
 - [Editable theory canvas](canvas/episode_02_trigrams.excalidraw)
-- [Offline theory presentation](canvas/episode_02_theory.html)
-- [Presenter narration and cues](canvas/EPISODE_02_CANVAS_GUIDE.md)
-- [Separate coding-video plan](episodes/02_trigrams/CODING_VIDEO_PLAN.md)
-
 ## Correctness findings resolved
 
 1. Longer context is presented as a tradeoff with data support, not as an
@@ -48,26 +44,11 @@ offline theory reader, presenter narration, and theory/coding separation.
   boundary reset, target counts, exact paths, NLL, normalization, generation,
   missing evidence, Episode 01 validation continuity, evidence splitting,
   fallback and interpolation distributions, and valid capacity counts.
-- Rebuilt the canvas, both reader paths, and presenter guide from the source.
-- Verified 29 editable frames and 29 well-formed SVG scenes; checked frame
-  bounds and approximate rendered text widths, with no fitting warnings.
-- Rendered all 29 frames at 1200×675 using the repository's PNG renderer and
-  visually inspected all frames for clipping, overlaps, legibility, and labels.
-  The final changed frame was rendered again after its wording adjustment.
-- Checked Markdown math delimiters/braces/alignment blocks, JavaScript syntax,
-  theory scope markers, and local companion links.
-- Exercised reader navigation, scene selection, overview, speaker-note toggle,
-  Present, and Escape in an isolated DOM harness. This is a logic check, not
-  a live browser rendering test. Exact Excalidraw/browser typography may differ
-  from the local preview renderer.
-- Confirmed no “visual study” labels, empirical winning context, or saved
-  validation-result numbers remain in audience canvas text.
 
 Reproduce the mathematical checks from the repository root:
 
 ```bash
 python3 -m unittest discover -s episodes/02_trigrams -p 'test_*.py' -v
-python3 canvas/build_episode_02.py
 ```
 
 ## Source verification
@@ -79,24 +60,3 @@ smoothing reference; and [Bengio et al. (2003)](https://jmlr.org/papers/v3/bengi
 for shared learned representations. The toy calculations and their checks are
 our own teaching examples. This is an internal correctness review, not an
 endorsement by those authors.
-
-## Recording handoff
-
-The presenter guide estimates 26 minutes including pauses. Use a recording
-copy for annotations and frame 29 as the sources end card. Sections 6–7 mention
-practical responses with limits; a full implementation belongs to the build.
-The coding notebook and final test evaluation are outside this theory revision
-and are not represented as complete.
-
-## Episode 02A release follow-through
-
-Recording completed. The [11-page audience guide](docs/episode-02-theory.pdf)
-and [29-page canvas PDF](docs/episode-02-canvas.pdf) are finalized for the
-YouTube description. The guide incorporates the clarifications developed
-while learning: START padding, equal/fewer context matches, backoff's missing-row
-rule, and the smoothed counts behind interpolation. All PDF pages were rendered
-and visually reviewed; the 12 mathematical checks passed again.
-
-The five-part video edit, chapter boundaries, media checks, thumbnail alternatives,
-and publishing status are documented in the
-[release record](youtube/EPISODE_02A_RELEASE.md).

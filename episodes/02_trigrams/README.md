@@ -2,20 +2,13 @@
 
 Start with [the theory reference](../../EPISODE_02_THEORY.md). It develops the
 intuition, works through the arithmetic, and links the authoritative readings.
-For a visual route, open [the 29-frame theory presentation](../../canvas/episode_02_theory.html)
-or [the editable Excalidraw canvas](../../canvas/episode_02_trigrams.excalidraw).
+See the [theory diagrams](../../docs/episode-02-canvas.pdf).
 Then attempt [the exercises](EXERCISES.md); [the answers](ANSWERS.md) are separate.
-
-The experiment below belongs to the separate **coding video**. It is not
-required for presenting the theory. See [the coding-video plan](CODING_VIDEO_PLAN.md)
-and [the theory presenter guide](../../canvas/EPISODE_02_CANVAS_GUIDE.md).
 
 ## Start the coding episode
 
 - [Executed notebook](episode_02.ipynb): 11 sections with all model code visible.
-- [HTML reading copy](episode_02.html): download and open locally.
 - [Code and learning guide](CODE_GUIDE.md): setup, Python concepts, and three learning passes.
-- [Presenter guide](PRESENTER_GUIDE.md): five recording blocks, speaking cues, and checkpoints.
 - [Coding report](outputs/coding_results.json): complete sweep, samples, and final test results.
 
 Use the existing Episode 01 environment, or install `episodes/02_trigrams/requirements.txt`.
@@ -150,14 +143,5 @@ rows, versus held-out prediction occurrences. Exact counts appear in the
 notebook and report. The original `study_results.json` remains unchanged as
 validation-only evidence from theory preparation.
 
-## What is ready
-
-- Executed 33-cell notebook with 18 code cells, plus an HTML reading copy.
-- Three charts, full validation sweeps, fixed selections, unfiltered samples,
-  and a final test report reproducing the Episode 01 bigram baseline.
-- Code guide and presenter walkthrough with a five-block recording route.
-- Theory companion, exercises, answer key, and mathematical/integration checks.
-
 The notebook's main experiment uses add-k; backoff and interpolation remain
 separate theory concepts, not hidden implementations in these results.
-The [YouTube metadata](../../youtube/EPISODE_02B_METADATA.md) follows the recorded video.

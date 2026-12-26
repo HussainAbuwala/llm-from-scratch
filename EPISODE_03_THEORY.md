@@ -15,8 +15,7 @@ automatic differentiation and rebuild with PyTorch. The separate Episode 03B
 build should use NumPy to inspect this forward computation and controlled weight
 changes, clearly labeling any optimization demonstration and its limitations.
 
-Read this reference first, then use the [presentation](canvas/episode_03_theory.html)
-and [presenter script](episodes/03_weights/PRESENTER_GUIDE.md). Attempt the
+Read this reference first, then attempt the
 [exercises](episodes/03_weights/EXERCISES.md) before reading the answers.
 
 ## Prerequisites and scope
@@ -349,4 +348,4 @@ include END in loss; distinguish scores from probabilities, fitting from
 prediction, constructed weights from optimized weights, and training fit from
 generalization. Verify the equations with the included NumPy checks before
 changing any displayed number. See [the preparation review](EPISODE_03_REVIEW.md)
-for executed verification and remaining production work.
+for the verification results.

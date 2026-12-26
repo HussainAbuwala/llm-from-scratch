@@ -1,8 +1,6 @@
 # Episode 03B · Start here
 
-03A is published (confirmed by the presenter September 30, 2026). This is its
-NumPy coding companion. Open `episode_03.ipynb`, select the project `.venv`
-Python kernel, and run from the top. `episode_03.html` is the executed reading copy.
+Open [the notebook](episode_03.ipynb), select the project Python kernel and run the cells in order.
 
 From the repository root:
 
@@ -31,14 +29,7 @@ The three toy losses are **1.386294**, **1.331437**, and **1.806672** nats per
 prediction, averaged over the same nine character-or-END targets in anna/ava.
 These are training-example demonstrations, not generalization measurements.
 
-The recorded episode stays with anna/ava. The optional larger-data extension
-was removed by the presenter. The preserved notebook retains generation code
-for further exploration, although the recording closes after the weight comparison.
-
-The presenter-edited `episode_03.ipynb` is the authoritative recording notebook.
-Its source has been synchronized back into `lesson.py` (percent-cell format).
+The notebook includes generation for further exploration.
 Before rebuilding, preserve any new notebook edits and synchronize them back
 into the source; the builder overwrites the notebook and its outputs.
-The existing 03A presenter guide remains the theory script. Use
-`CODING_PRESENTER_GUIDE.md` for this video. References and scope decisions are in
-`../../EPISODE_03_THEORY.md`; coding exercises are in `CODING_EXERCISES.md`.
+See the [theory reference](../../EPISODE_03_THEORY.md) and [coding exercises](CODING_EXERCISES.md).

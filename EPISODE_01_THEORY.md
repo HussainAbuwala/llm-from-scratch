@@ -4,8 +4,7 @@ Status: Detailed development reference
 
 The concise audience handout is
 [`docs/episode-01-theory.pdf`](docs/episode-01-theory.pdf), with its editable
-source in [`docs/episode-01-theory.md`](docs/episode-01-theory.md). The recorded
-presentation uses the 40-frame presenter canvas in `canvas/`.
+source in [`docs/episode-01-theory.md`](docs/episode-01-theory.md).
 
 Research policy: [RESEARCH_STANDARD.md](RESEARCH_STANDARD.md)
 

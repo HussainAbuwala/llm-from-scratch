@@ -18,8 +18,6 @@ are outside this series.
 3. Implement it, check the result and investigate one plausible failure. Change one thing at a time where practical.
 4. Record the result and why it matters. A runnable example, a correctness check and a short note complete a checkpoint.
 
-Videos and presenter canvases are optional. When recording, reuse the character cards, count tables,
-probability bars and surprise chart. Match the hand calculation to the code output.
 For publication, follow the [research standard](RESEARCH_STANDARD.md) and verify the code and tests
 from a clean checkout.
 
@@ -158,6 +156,4 @@ Report bits per byte as total negative log likelihood in nats divided by ln 2 an
 
 ## Maintaining the roadmap
 
-Edit this file first. Scene 05 reads the episode headings directly. After a roadmap change,
-review the surrounding examples and run `python3 canvas/build_series_intro.py` to regenerate
-the [intro canvas](canvas/series_intro.excalidraw).
+Edit this file first. Check the surrounding examples and episode links after a roadmap change.

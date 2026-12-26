@@ -1,13 +1,9 @@
 # Episode 02B - Build a trigram model and test sparsity
 
 Start with [the executed notebook](episode_02.ipynb). It contains the complete
-model code, small examples, experiment, saved outputs, and charts. The
-[HTML reading copy](episode_02.html) contains the same executed lesson; download
-it and open it locally. GitHub shows HTML source rather than hosting the page.
+model code, small examples, experiment, saved outputs, and charts.
 
-The [theory companion](../../docs/episode-02-theory.pdf) is the mathematical
-reference. The [presenter guide](PRESENTER_GUIDE.md) explains how to record the
-notebook. Use the preparation route below to learn it first.
+See the [theory companion](../../docs/episode-02-theory.pdf) for the mathematics.
 
 ## Setup
 

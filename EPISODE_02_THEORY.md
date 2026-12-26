@@ -6,10 +6,7 @@ Audience materials: [theory companion guide (PDF)](docs/episode-02-theory.pdf),
 [guide source](docs/episode-02-theory.md), and
 [29-frame canvas (PDF)](docs/episode-02-canvas.pdf).
 
-Use [the editable theory canvas](canvas/episode_02_trigrams.excalidraw) and
-[the frame-by-frame presenter guide](canvas/EPISODE_02_CANVAS_GUIDE.md) for
-recording. [The offline theory reader](canvas/episode_02_theory.html) follows the
-same frames. Speaker notes are hidden by default.
+[Editable diagrams](canvas/episode_02_trigrams.excalidraw)
 
 ## The promise of this video
 
@@ -17,10 +14,7 @@ By the end, viewers can explain how an extra context token changes a count
 model, why fixed data can become sparse as context grows, how that affects
 predictions, and which practical responses can help.
 
-The theory uses hand-worked examples and diagrams. **The real-data experiment,
-Python implementation, parameter sweeps, output samples, and measured validation
-curves belong to the separate coding video.** See the
-[coding-video plan](episodes/02_trigrams/CODING_VIDEO_PLAN.md).
+The [coding companion](episodes/02_trigrams/README.md) covers the real-data experiment, parameter sweeps and validation curves.
 
 Prerequisites: Episode 01's counts, conditional probabilities, NLL, generation,
 and smoothing. No Python syntax, calculus, or matrix operations are needed on
