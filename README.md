@@ -14,6 +14,7 @@ Build a small decoder-only Transformer on a laptop, starting with a model that c
 | 03 · From counts to weights | [Notes](EPISODE_03_THEORY.md) · [Optional math](episodes/03_weights/OPTIONAL_MATH.md) | [Notebook](episodes/03_weights/episode_03.ipynb) · [NumPy checks](episodes/03_weights/README.md) |
 | 04 · Gradients by hand | [PDF](episodes/04_gradients/episode_04.pdf) | [Notebook](episodes/04_gradients/episode_04.ipynb) · [Training guide](episodes/04_gradients/README.md) |
 | 05 · Autograd from scratch | [Notes](episodes/05_autograd/theory.md) · [PDF](episodes/05_autograd/episode_05.pdf) | [Notebook](episodes/05_autograd/episode_05.ipynb) · [Python lesson](episodes/05_autograd/lesson.py) · [Checks](episodes/05_autograd/README.md) |
+| 06 · PyTorch and mini-batches | [Notes](episodes/06_pytorch/theory.md) · [PDF](episodes/06_pytorch/episode_06.pdf) | [Notebook](episodes/06_pytorch/episode_06.ipynb) · [Python lesson](episodes/06_pytorch/lesson.py) · [Checks](episodes/06_pytorch/README.md) |
 
 Clone or download the whole repository so the notebooks can find the [names dataset and license](episodes/01_names/data/README.md) and local helpers. Follow the setup instructions for each episode and run the cells in order.
 

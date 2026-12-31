@@ -1,7 +1,7 @@
 # Building an LLM from scratch
 
 This is the **single source of truth** for the 14 episodes, their scope and learning checkpoints.
-Episodes 1–5 are complete. Continue with [Episode 6](#episode-6-pytorch-and-mini-batches).
+Episodes 1–6 are complete. Continue with [Episode 7](#episode-7-embeddings-and-the-mlp).
 The 25 checkpoints in Episodes 6–14 are places to pause within lessons. Several can share a notebook.
 
 ## Goal and scope
